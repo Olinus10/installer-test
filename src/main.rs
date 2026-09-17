@@ -11,7 +11,6 @@ use dioxus::desktop::tao::window::Icon;
 use dioxus::prelude::LaunchBuilder;
 use dioxus::desktop::{Config as DioxusConfig, LogicalSize, WindowBuilder};
 use futures::StreamExt;
-use image::ImageReader;
 use image::{DynamicImage, ImageFormat};
 use isahc::config::RedirectPolicy;
 use isahc::http::{HeaderMap, HeaderValue, StatusCode};
@@ -26,7 +25,6 @@ use simplelog::{
     ColorChoice, CombinedLogger, Config as LogConfig, LevelFilter, TermLogger, TerminalMode,
     WriteLogger,
 };
-use std::sync::Mutex;
 use std::collections::HashMap;
 use std::fmt::{Debug, Display};
 use std::fs::File;
@@ -192,11 +190,23 @@ pub fn init_tracking() {
 }
 
 pub async fn track_event(action: &str, data_source_id: &str, additional_data: serde_json::Value) {
-    if let Ok(tracker) = TRACKING_CLIENT.lock() {
-        if let Some(client) = tracker.as_ref() {
-            if let Err(e) = client.track_event(action, data_source_id, additional_data).await {
-                debug!("Tracking failed: {}", e);
-            }
+    // Extract what we need from the lock, then drop the guard before awaiting.
+    let client_info = {
+        let tracker = match TRACKING_CLIENT.lock() {
+            Ok(t) => t,
+            Err(_) => return,
+        };
+        tracker.as_ref().map(|client| (client.http_client.clone(), client.project_id.clone(), client.enabled))
+    };
+
+    if let Some((http_client, project_id, enabled)) = client_info {
+        let temp_client = TrackingClient {
+            http_client,
+            project_id,
+            enabled,
+        };
+        if let Err(e) = temp_client.track_event(action, data_source_id, additional_data).await {
+            debug!("Tracking failed: {}", e);
         }
     }
 }
@@ -264,18 +274,24 @@ impl Clone for CachedResponse {
 }
 
 #[derive(Debug, Clone)]
-struct CachedHttpClient {
-    http_client: HttpClient,
+pub struct CachedHttpClient {
+    pub http_client: HttpClient,
+}
+
+impl Default for CachedHttpClient {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl CachedHttpClient {
-    fn new() -> CachedHttpClient {
+    pub fn new() -> CachedHttpClient {
         CachedHttpClient {
             http_client: build_http_client(),
         }
     }
 
-    async fn get_async<T: Into<String> + Clone + Debug>(
+    pub async fn get_async<T: Into<String> + Clone + Debug>(
         &self,
         url: T,
     ) -> Result<Response<AsyncBody>, isahc::Error> {
@@ -293,7 +309,7 @@ impl CachedHttpClient {
         Err(err.unwrap()) // unwrap can't fail
     }
 
-    async fn get_nocache<T: Into<String> + Clone>(
+    pub async fn get_nocache<T: Into<String> + Clone>(
         &self,
         url: T,
     ) -> Result<Response<AsyncBody>, isahc::Error> {
@@ -309,7 +325,7 @@ impl CachedHttpClient {
         Err(err.unwrap()) // unwrap can't fail
     }
 
-    async fn with_headers<T: Into<String>>(
+    pub async fn with_headers<T: Into<String>>(
         &self,
         url: T,
         headers: &[(&str, &str)],
@@ -408,9 +424,9 @@ struct Config {
 }
 
 #[derive(Debug, Deserialize, Serialize, PartialEq, Clone)]
-struct Author {
-    name: String,
-    link: String,
+pub struct Author {
+    pub name: String,
+    pub link: String,
 }
 
 #[derive(Debug, Deserialize, Serialize, PartialEq, Clone)]
@@ -540,14 +556,14 @@ gen_downloadble_impl!(Mod, "mod");
 gen_downloadble_impl!(Shaderpack, "shaderpack");
 gen_downloadble_impl!(Resourcepack, "resourcepack");
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq)]
-struct Loader {
-    r#type: String,
-    version: String,
-    minecraft_version: String,
+pub struct Loader {
+    pub r#type: String,
+    pub version: String,
+    pub minecraft_version: String,
 }
 
 impl Loader {
-    async fn download(&self, root: &Path, _: &str, http_client: &CachedHttpClient) -> PathBuf {
+    pub async fn download(&self, root: &Path, _: &str, http_client: &CachedHttpClient) -> PathBuf {
         match self.r#type.as_str() {
             "fabric" => {
                 download_loader_json(
@@ -865,7 +881,7 @@ fn get_filename(headers: &HeaderMap<HeaderValue>, url: &str) -> Result<String, D
                 None => Err(DownloadError::MissingFilename(url.to_string())),
             } {
                 Ok(v) => v[1].to_string(),
-                Err(e) => match url.split('/').last() {
+                Err(e) => match url.split('/').next_back() {
                     Some(v) => v.to_string(),
                     None => {
                         return Err(e);
@@ -876,14 +892,14 @@ fn get_filename(headers: &HeaderMap<HeaderValue>, url: &str) -> Result<String, D
         } else {
             url
                 .split('/')
-                .last()
+                .next_back()
                 .unwrap() // this should be impossible to error because all urls will have "/"s in them and if they dont it gets caught earlier
                 .to_string()
         }
     } else {
         url
             .split('/')
-            .last()
+            .next_back()
             .unwrap() // this should be impossible to error because all urls will have "/"s in them and if they dont it gets caught earlier
             .to_string()
     };
@@ -896,9 +912,9 @@ async fn download_loader_json(
     root: &Path,
     http_client: &CachedHttpClient,
 ) -> PathBuf {
-    let loader_path = root.join(Path::new(&format!("versions/{}", &loader_name)));
+    let loader_path = root.join(Path::new(&format!("versions/{}", loader_name)));
     if loader_path
-        .join(Path::new(&format!("{}.json", &loader_name)))
+        .join(Path::new(&format!("{}.json", loader_name)))
         .exists()
     {
         return PathBuf::new();
@@ -912,12 +928,12 @@ async fn download_loader_json(
         .unwrap();
     fs::create_dir_all(&loader_path).expect("Failed to create loader directory");
     fs::write(
-        loader_path.join(Path::new(&format!("{}.json", &loader_name))),
+        loader_path.join(Path::new(&format!("{}.json", loader_name))),
         resp,
     )
     .expect("Failed to write loader json");
     fs::write(
-        loader_path.join(Path::new(&format!("{}.jar", &loader_name))),
+        loader_path.join(Path::new(&format!("{}.jar", loader_name))),
         "",
     )
     .expect("Failed to write loader dummy jar");
@@ -1248,11 +1264,11 @@ fn create_launcher_profile(
                 lastVersionId: match &manifest.loader.r#type[..] {
                     "fabric" => format!(
                         "fabric-loader-{}-{}",
-                        &manifest.loader.version, &manifest.loader.minecraft_version
+                        manifest.loader.version, manifest.loader.minecraft_version
                     ),
                     "quilt" => format!(
                         "quilt-loader-{}-{}",
-                        &manifest.loader.version, &manifest.loader.minecraft_version
+                        manifest.loader.version, manifest.loader.minecraft_version
                     ),
                     _ => panic!("Invalid loader"),
                 },
@@ -1612,22 +1628,22 @@ async fn download_helper<T: Downloadable + Debug, F: FnMut() + Clone>(
             ))
         } else {
             let item = validate_item_path!(item, modpack_root);
-            let path;
             
-            if should_ignore_update && item.get_path().is_some() {
+            
+            let path = if should_ignore_update && item.get_path().is_some() {
                 debug!("Ignoring update for: '{}' (ignore_update=true)", item.get_name());
-                path = item.get_path().to_owned();
+                item.get_path().to_owned()
             } else if !should_include && item.get_path().is_some() {
                 debug!("Removing disabled item: '{}' (not in enabled_features)", item.get_name());
                 let _ = fs::remove_file(item.get_path().as_ref().unwrap());
-                path = None;
+                None
             } else if !should_include {
                 debug!("Skipping disabled item: '{}' (not in enabled_features)", item.get_name());
-                path = None;
+                None
             } else {
                 debug!("Keeping existing item: '{}' (enabled)", item.get_name());
-                path = item.get_path().to_owned();
-            }
+                item.get_path().to_owned()
+            };
             
             Ok(T::new(
                 item.get_name().to_owned(),
@@ -1763,7 +1779,7 @@ fn resolve_dependencies(
 
 // In src/main.rs - Update the install function's feature resolution section
 
-async fn install<F: FnMut() + Clone>(installer_profile: &InstallerProfile, mut progress_callback: F) -> Result<Vec<FailedItem>, String> {
+async fn install<F: FnMut() + Clone>(installer_profile: &InstallerProfile, progress_callback: F) -> Result<Vec<FailedItem>, String> {
     info!("Installing modpack");
     
     // Get the universal manifest to properly determine what should be installed
@@ -1899,9 +1915,9 @@ async fn install<F: FnMut() + Clone>(installer_profile: &InstallerProfile, mut p
     // Slow downloads (remote includes): 15 points each
     // Overhead tasks: 2 points each
     
-    let mod_points = download_counts.0 * 1;
-    let shader_points = download_counts.1 * 1;
-    let resource_points = download_counts.2 * 1;
+    let mod_points = download_counts.0;
+    let shader_points = download_counts.1;
+    let resource_points = download_counts.2;
     let include_points = download_counts.3 * 5;
     let remote_include_points = download_counts.4 * 15;
     let overhead_points = 4 * 2; // 4 overhead tasks * 2 points each
@@ -1986,9 +2002,9 @@ async fn install<F: FnMut() + Clone>(installer_profile: &InstallerProfile, mut p
     };
     
     // Different callbacks for different operation types
-    let mut mod_callback = create_weighted_callback(1);      // 1 point per mod
-    let mut shader_callback = create_weighted_callback(1);   // 1 point per shader
-    let mut resource_callback = create_weighted_callback(1); // 1 point per resource
+    let mod_callback = create_weighted_callback(1);      // 1 point per mod
+    let shader_callback = create_weighted_callback(1);   // 1 point per shader
+    let resource_callback = create_weighted_callback(1); // 1 point per resource
     let mut include_callback = create_weighted_callback(5);  // 5 points per include
     let mut remote_callback = create_weighted_callback(15);  // 15 points per remote include
     let mut overhead_callback = create_weighted_callback(2); // 2 points per overhead task
@@ -2656,7 +2672,7 @@ fn main() {
                 warn!("Disabled hardware acceleration as a workaround for NVIDIA driver issues")
             }
     }
-    let icon = image::load_from_memory(include_bytes!("assets/icon.png")).unwrap();
+    let _icon = image::load_from_memory(include_bytes!("assets/icon.png")).unwrap();
     let branches: Vec<GithubBranch> = serde_json::from_str(
         build_http_client()
             .get(GH_API.to_owned() + REPO + "branches")

@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
-use log::{debug, error};
+use log::{debug, error, info};
 
 use isahc::http::StatusCode;
 use isahc::AsyncReadResponseExt;
@@ -8,7 +8,6 @@ use isahc::AsyncReadResponseExt;
 use crate::CachedHttpClient;
 use crate::Author;
 
-use crate::preset::{Preset, PresetsContainer};
 
 // Structure for a mod/component in the universal manifest
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
@@ -250,7 +249,7 @@ impl UniversalManifest {
                 source: "remote_include".to_string(),
                 location: remote.location.clone(),
                 version: remote.version.clone(),
-                path: remote.path.as_ref().map(|p| PathBuf::from(p)),
+                path: remote.path.as_ref().map(PathBuf::from),
                 optional: remote.optional,
                 default_enabled: remote.default_enabled,
                 authors: remote.authors.clone(),
@@ -460,7 +459,7 @@ let includes: Vec<crate::Include> = universal.include.iter().map(|inc| {
 // Rest of the existing functions remain the same...
 pub async fn load_universal_manifest(http_client: &CachedHttpClient, url: Option<&str>) -> Result<UniversalManifest, ManifestError> {
     let manifest_url = url.unwrap_or("https://raw.githubusercontent.com/Wynncraft-Overhaul/majestic-overhaul/master/universal.json");
-    error!("MANIFEST URL BEING USED: {}", manifest_url);
+    info!("Manifest URL being used: {}", manifest_url);
     debug!("Loading universal manifest from: {}", manifest_url);
     
     let mut retries = 0;
