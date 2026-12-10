@@ -1,5 +1,4 @@
 use serde::{Deserialize, Serialize};
-use std::path::PathBuf;
 use log::{debug, error};
 
 use isahc::AsyncReadResponseExt;
@@ -46,29 +45,6 @@ pub struct PresetsContainer {
     pub last_updated: String,
     pub presets: Vec<Preset>,
 }
-
-// NEW: Helper function to check if a preset has been updated
-pub fn check_preset_version_update(preset: &Preset, local_version: Option<&str>) -> bool {
-    match (&preset.preset_version, local_version) {
-        (Some(remote_version), Some(local_version)) => {
-            // Simple string comparison - you could implement semantic versioning here
-            remote_version != local_version
-        },
-        (Some(_), None) => true, // New preset version available
-        _ => false, // No version info available
-    }
-}
-
-// NEW: Check if modpack has updates by comparing versions
-pub fn check_modpack_update(universal_version: &str, local_version: Option<&str>) -> bool {
-    match local_version {
-        Some(local) => universal_version != local,
-        None => true, // First install
-    }
-}
-
-// Default URL for presets - UPDATED to new repository
-const DEFAULT_PRESETS_URL: &str = "https://raw.githubusercontent.com/Wynncraft-Overhaul/majestic-overhaul/master/presets.json";
 
 impl Preset {
     // Apply this preset to an installation, returning the list of enabled features
