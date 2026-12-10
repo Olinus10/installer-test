@@ -3,9 +3,8 @@ use std::path::{Path, PathBuf};
 use std::fs;
 use std::io::{self, Write};
 use chrono::{DateTime, Utc};
-use log::{debug, error, info, warn};
+use log::{debug, warn};
 use zip::{ZipWriter, CompressionMethod};
-use std::collections::HashMap;
 
 /// Enhanced backup item discovery with better file/folder scanning
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -587,67 +586,6 @@ impl BackupItem {
     }
 }
 
-/// Enhanced backup discovery function
-pub fn discover_installation_items(installation_path: &Path, max_depth: usize) -> Result<Vec<BackupItem>, String> {
-    let mut items = Vec::new();
-    
-    debug!("Discovering backup items in: {:?}", installation_path);
-    
-    if !installation_path.exists() {
-        return Err("Installation path does not exist".to_string());
-    }
-    
-    let entries = fs::read_dir(installation_path)
-        .map_err(|e| format!("Failed to read installation directory: {}", e))?;
-    
-    for entry in entries {
-        let entry = entry.map_err(|e| format!("Failed to read directory entry: {}", e))?;
-        let path = entry.path();
-        let name = entry.file_name().to_string_lossy().to_string();
-        
-        // Skip hidden files unless specifically allowed
-        if name.starts_with('.') && !is_allowed_hidden_item(&name) {
-            continue;
-        }
-        
-        // Skip known temporary/system files
-        if should_skip_item(&name) {
-            continue;
-        }
-        
-        let relative_path = path.strip_prefix(installation_path)
-            .unwrap_or(&path)
-            .to_path_buf();
-        
-        let is_directory = path.is_dir();
-        
-        match BackupItem::new(name, relative_path, is_directory, max_depth > 0) {
-            Ok(item) => {
-                debug!("Discovered item: {} ({})", item.name, 
-                       if item.is_directory { "directory" } else { "file" });
-                items.push(item);
-            },
-            Err(e) => {
-                warn!("Failed to create backup item for {:?}: {}", path, e);
-            }
-        }
-    }
-    
-    // Sort by priority and name
-    items.sort_by(|a, b| {
-        let a_priority = get_folder_priority(&a.name);
-        let b_priority = get_folder_priority(&b.name);
-        
-        match a_priority.cmp(&b_priority) {
-            std::cmp::Ordering::Equal => a.name.cmp(&b.name),
-            other => other,
-        }
-    });
-    
-    debug!("Discovered {} backup items", items.len());
-    Ok(items)
-}
-
 /// Discover children of a directory (one level deep)
 fn discover_children(dir_path: &Path) -> Result<Vec<BackupItem>, String> {
     let mut children = Vec::new();
@@ -721,21 +659,6 @@ fn get_item_description(name: &str, is_directory: bool) -> Option<String> {
     Some(description.to_string())
 }
 
-fn get_folder_priority(name: &str) -> u8 {
-    match name.to_lowercase().as_str() {
-        "mods" => 1,
-        "config" => 2,
-        "saves" => 3,
-        "resourcepacks" => 4,
-        "shaderpacks" => 5,
-        "wynntils" => 6,
-        "screenshots" => 7,
-        "logs" => 8,
-        "crash-reports" => 9,
-        _ => 10,
-    }
-}
-
 fn should_skip_item(name: &str) -> bool {
     let skip_items = [
         "manifest.json", "launcher_profiles.json",
@@ -745,23 +668,6 @@ fn should_skip_item(name: &str) -> bool {
     ];
     
     skip_items.contains(&name) || name.starts_with("tmp_") || name.ends_with(".tmp")
-}
-
-fn is_allowed_hidden_item(name: &str) -> bool {
-    matches!(name, ".minecraft" | ".fabric" | ".quilt")
-}
-
-fn should_exclude_path(path: &Path, exclude_patterns: &[String]) -> bool {
-    let path_str = path.to_string_lossy();
-    let file_name = path.file_name().unwrap_or_default().to_string_lossy();
-    
-    for pattern in exclude_patterns {
-        if matches_pattern(&path_str, pattern) || matches_pattern(&file_name, pattern) {
-            return true;
-        }
-    }
-    
-    false
 }
 
 fn matches_pattern(text: &str, pattern: &str) -> bool {
