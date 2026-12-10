@@ -550,10 +550,31 @@ fn pick_launcher_folder(error: &mut Signal<Option<String>>) -> Option<String> {
     Some(format!("custom-{}", path.to_string_lossy()))
 }
 
-/// Ask for a plain folder to install into; returns "folder-<dir>".
+/// Subfolder of `parent` to install a custom folder installation into, named
+/// after the installation and not clashing with anything already there.
+fn install_subfolder(parent: &str, name: &str) -> PathBuf {
+    let clean: String = name
+        .chars()
+        .map(|c| if c.is_alphanumeric() || c == ' ' || c == '-' || c == '_' { c } else { '_' })
+        .collect();
+    let base = match clean.trim() {
+        "" => "Wynncraft Overhaul".to_string(),
+        trimmed => trimmed.to_string(),
+    };
+    let parent = PathBuf::from(parent);
+    let mut candidate = parent.join(&base);
+    let mut n = 2;
+    while candidate.exists() {
+        candidate = parent.join(format!("{} ({})", base, n));
+        n += 1;
+    }
+    candidate
+}
+
+/// Ask for a folder to put custom folder installations in; returns "folder-<dir>".
 fn pick_install_folder() -> Option<String> {
     let path = rfd::FileDialog::new()
-        .set_title("Choose the folder to install the modpack files into")
+        .set_title("Choose where to create the installation folder")
         .pick_folder()?;
     Some(format!("folder-{}", path.to_string_lossy()))
 }
@@ -609,8 +630,7 @@ pub fn SimplifiedInstallationWizard(props: InstallationCreationProps) -> Element
     };
     // Folder part of a custom launcher folder / custom install folder choice
     let location_path = location.read().splitn(2, '-').nth(1).unwrap_or_default().to_string();
-    let folder_not_empty = location_kind == "folder"
-        && std::fs::read_dir(&location_path).map(|mut d| d.next().is_some()).unwrap_or(false);
+    let install_folder_preview = install_subfolder(&location_path, name.read().trim()).display().to_string();
     let installation_count = installations.len() + 1;
     let suggested_names = vec![
         format!("Overhaul {}", installation_count),
@@ -670,15 +690,9 @@ pub fn SimplifiedInstallationWizard(props: InstallationCreationProps) -> Element
             return;
         }
         
-        let selected_location = location.read().clone();
+        let mut selected_location = location.read().clone();
         if selected_location.is_empty() {
             installation_error.set(Some("Choose where to install first.".to_string()));
-            return;
-        }
-        if selected_location.starts_with("folder-")
-            && installations.iter().any(|i| i.launcher_type == selected_location)
-        {
-            installation_error.set(Some("Another installation already uses this folder. Choose a different one.".to_string()));
             return;
         }
 
@@ -686,6 +700,19 @@ pub fn SimplifiedInstallationWizard(props: InstallationCreationProps) -> Element
         let config = crate::Config { launcher: selected_location.clone() };
         if let Err(e) = std::fs::write(&config_path, serde_json::to_vec(&config).unwrap()) {
             warn!("Failed to save install location choice: {}", e);
+        }
+
+        // Custom folder installs get their own subfolder, so deleting the
+        // installation can remove exactly what the installer created
+        let mut custom_folder = None;
+        if let Some(parent) = selected_location.strip_prefix("folder-") {
+            let folder = install_subfolder(parent, &installation_name);
+            if let Err(e) = std::fs::create_dir_all(&folder) {
+                installation_error.set(Some(format!("Could not create {}: {}", folder.display(), e)));
+                return;
+            }
+            selected_location = format!("folder-{}", folder.display());
+            custom_folder = Some(folder);
         }
 
         // Get the universal manifest for Minecraft version and loader information
@@ -703,6 +730,12 @@ pub fn SimplifiedInstallationWizard(props: InstallationCreationProps) -> Element
                 selected_location,
                 unwrapped_manifest.modpack_version.clone(),
             );
+            if let Some(folder) = &custom_folder {
+                if let Err(e) = std::fs::write(folder.join(crate::FOLDER_MARKER), &installation.id) {
+                    installation_error.set(Some(format!("Could not write to {}: {}", folder.display(), e)));
+                    return;
+                }
+            }
 
             // CRITICAL FIX: Initialize with default-enabled features from universal manifest
             let unwrapped_manifest_clone = unwrapped_manifest.clone();
@@ -942,7 +975,7 @@ pub fn SimplifiedInstallationWizard(props: InstallationCreationProps) -> Element
 
                         if location_kind == "folder" {
                             div { class: "location-details",
-                                span { class: "location-path", "{location_path}" }
+                                span { class: "location-path", "Installs into: {install_folder_preview}" }
                                 button {
                                     class: "location-browse-button",
                                     r#type: "button",
@@ -960,9 +993,7 @@ pub fn SimplifiedInstallationWizard(props: InstallationCreationProps) -> Element
                                         "No launcher profile will be created. You need to set up Minecraft {m.minecraft_version} with {m.loader.r#type} loader {m.loader.version} yourself and point it at this folder."
                                     }
                                 }
-                                if folder_not_empty {
-                                    p { "This folder isn't empty. Files with the same names will be replaced." }
-                                }
+                                p { "Deleting the installation deletes this folder too." }
                             }
                         }
                     }
@@ -1082,6 +1113,8 @@ pub fn InstallationManagementPage(
     
     // Unwrap installation from result
     let installation = installation_result.read().as_ref().unwrap().clone();
+    // Custom folder installs have no launcher profile, so memory/JVM settings don't apply
+    let is_custom_folder = installation.launcher_type.starts_with("folder-");
     
     // Create the installation state signal
     let installation_state = use_signal(|| installation.clone());
@@ -1506,18 +1539,18 @@ rsx! {
                 // Modern unified header
                 header { class: "modern-header",
                     div { class: "header-left",
-                        button {
-                            class: "nav-tab back-tab",
-                            onclick: move |_| onback.call(()),
-                            "← Back"
-                        }
-
                         if let Some(icon_base64) = icon_base64 {
                             img { 
                                 class: "header-logo",
                                 src: "data:image/png;base64,{icon_base64}",
                                 alt: "Logo"
                             }
+                        }
+
+                        button {
+                            class: "nav-tab back-tab",
+                            onclick: move |_| onback.call(()),
+                            "← Back"
                         }
                     }
 
@@ -1542,6 +1575,8 @@ rsx! {
                             } else { 
                                 "nav-tab tab-performance" 
                             },
+                            disabled: is_custom_folder,
+                            title: if is_custom_folder { "Custom folder installs: set memory in your own launcher" } else { "" },
                             onclick: move |_| active_tab.set("performance"),
                             "Performance"
                             
@@ -2198,10 +2233,11 @@ let search_styles = include_str!("assets/search-results-styles.css");
 let modal_styles = include_str!("assets/modal-styles.css");
 let installation_header_styles = include_str!("assets/installation-header-styles.css");
 let browse_styles = include_str!("assets/browse-styles.css");
+let pixel_styles = include_str!("assets/pixel-style.css");
 //let file_tree_styles = include_str!("assets/file-tree-styles.css");
 
 // Combine all CSS files
-let complete_css = format!("{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}", 
+let complete_css = format!("{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}", 
     css_content, 
     category_styles, 
     feature_styles, 
@@ -2209,7 +2245,8 @@ let complete_css = format!("{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}",
     search_styles,
     modal_styles,
     installation_header_styles,
-    browse_styles
+    browse_styles,
+    pixel_styles
 );
 
     let mut modal_context = use_context_provider(ModalContext::default);
