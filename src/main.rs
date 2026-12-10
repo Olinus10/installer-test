@@ -11,12 +11,11 @@ use dioxus::desktop::tao::window::Icon;
 use dioxus::prelude::LaunchBuilder;
 use dioxus::desktop::{Config as DioxusConfig, LogicalSize, WindowBuilder};
 use futures::StreamExt;
-use image::ImageReader;
 use image::{DynamicImage, ImageFormat};
 use isahc::config::RedirectPolicy;
 use isahc::http::{HeaderMap, HeaderValue, StatusCode};
 use isahc::prelude::Configurable;
-use isahc::{AsyncBody, AsyncReadResponseExt, HttpClient, ReadResponseExt, Request, Response};
+use isahc::{AsyncBody, AsyncReadResponseExt, HttpClient, Request, Response};
 use log::{error, info, warn, debug};
 use platform_info::{PlatformInfo, PlatformInfoAPI, UNameAPI};
 use regex::Regex;
@@ -26,7 +25,6 @@ use simplelog::{
     ColorChoice, CombinedLogger, Config as LogConfig, LevelFilter, TermLogger, TerminalMode,
     WriteLogger,
 };
-use std::sync::Mutex;
 use std::collections::HashMap;
 use std::fmt::{Debug, Display};
 use std::fs::File;
@@ -42,7 +40,6 @@ use std::{
 use std::boxed::Box;
 use std::pin::Pin;
 use futures::Future;
-use lazy_static::lazy_static;
 
 mod gui;
 mod launcher;
@@ -53,7 +50,7 @@ mod universal;
 mod backup;
 
 // Update your re-exports
-pub use launcher::{launch_modpack, update_jvm_args, get_jvm_args};
+pub use launcher::{update_jvm_args, get_jvm_args};
 pub use installation::{Installation, get_active_installation, load_all_installations};
 pub use preset::{Preset, load_presets};
 pub use universal::{UniversalManifest, load_universal_manifest, ModComponent};
@@ -72,17 +69,21 @@ pub use backup::{
 };
 
 
-const CURRENT_MANIFEST_VERSION: i32 = 3;
-const GH_API: &str = "https://api.github.com/repos/";
-const GH_RAW: &str = "https://raw.githubusercontent.com/";
 const CONCURRENCY: usize = 14;
 const ATTEMPTS: usize = 3;
 const WAIT_BETWEEN_ATTEMPTS: Duration = Duration::from_secs(20);
-const REPO: &str = "Wynncraft-Overhaul/majestic-overhaul/";
 
-const DEFAULT_UNIVERSAL_URL: &str = "https://raw.githubusercontent.com/Wynncraft-Overhaul/majestic-overhaul/master/universal.json";
-const DEFAULT_PRESETS_URL: &str = "https://raw.githubusercontent.com/Wynncraft-Overhaul/majestic-overhaul/master/presets.json";
-const DEFAULT_CHANGELOG_URL: &str = "https://raw.githubusercontent.com/Wynncraft-Overhaul/majestic-overhaul/master/changelog.json";
+/// Folder in the app-data directory holding installations, config and logs.
+/// Tester builds use their own folder so test installs never touch live ones.
+#[cfg(not(feature = "tester"))]
+pub const APP_DIR: &str = ".WC_OVHL";
+#[cfg(feature = "tester")]
+pub const APP_DIR: &str = ".WC_OVHL-test";
+
+#[cfg(not(feature = "tester"))]
+const WINDOW_TITLE: &str = "Majestic Overhaul Installer";
+#[cfg(feature = "tester")]
+const WINDOW_TITLE: &str = "Majestic Overhaul Installer (Tester)";
 
 fn validate_safe_path(base: &Path, user_path: &str) -> Result<PathBuf, String> {
     // Reject obvious traversal attempts
@@ -179,10 +180,7 @@ impl TrackingClient {
 }
 
 // Global tracking client
-lazy_static! {
-    static ref TRACKING_CLIENT: std::sync::Mutex<Option<TrackingClient>> = 
-        std::sync::Mutex::new(None);
-}
+static TRACKING_CLIENT: std::sync::Mutex<Option<TrackingClient>> = std::sync::Mutex::new(None);
 
 pub fn init_tracking() {
     let client = TrackingClient::new("55db8403a4f24f3aa5afd33fd1962888".to_string());
@@ -199,12 +197,6 @@ pub async fn track_event(action: &str, data_source_id: &str, additional_data: se
             }
         }
     }
-}
-
-#[derive(Debug, Clone, PartialEq)]
-struct PackName {
-    name: String,
-    uuid: String,
 }
 
 fn default_id() -> String {
@@ -403,8 +395,13 @@ struct Include {
 
 #[derive(Debug, Deserialize, Serialize, PartialEq, Clone)]
 struct Config {
+    /// Install location used last; preselected when creating the next installation
+    #[serde(default = "default_launcher")]
     launcher: String,
-    first_launch: Option<bool>, // option for backwars compatibiliy
+}
+
+fn default_launcher() -> String {
+    String::from("vanilla")
 }
 
 #[derive(Debug, Deserialize, Serialize, PartialEq, Clone)]
@@ -676,32 +673,6 @@ struct ModrinthObject {
     loaders: Vec<String>,
 }
 
-#[derive(Debug, Deserialize, Serialize)]
-struct GithubRepo {
-    // Theres a lot more fields but we only care about default_branch
-    // https://docs.github.com/en/rest/repos/repos?apiVersion=2022-11-28#get-a-repository
-    default_branch: String,
-}
-
-#[derive(Debug, Deserialize, Serialize, Clone)]
-struct GithubAsset {
-    name: String,
-    id: i32,
-    browser_download_url: String,
-}
-
-#[derive(Debug, Deserialize, Serialize, Clone)]
-struct GithubRelease {
-    tag_name: String,
-    body: Option<String>,
-    assets: Vec<GithubAsset>,
-}
-
-#[derive(Debug, Deserialize, Serialize, PartialEq, Clone)]
-struct GithubBranch {
-    name: String,
-}
-
 #[allow(non_snake_case)]
 #[derive(Debug, Deserialize, Serialize)]
 struct MMCComponent {
@@ -798,9 +769,7 @@ enum LauncherProfileError {
     IoError(std::io::Error),
     InvalidJson(serde_json::Error),
     ProfilesNotObject,
-    NoProfiles,
     RootNotObject,
-    IconNotFound,
     InvalidIcon(image::error::ImageError),
 }
 
@@ -814,17 +783,11 @@ impl Display for LauncherProfileError {
             LauncherProfileError::InvalidJson(e) => {
                 write!(f, "Invalid 'launcher_profiles.json': {e}")
             }
-            LauncherProfileError::NoProfiles => {
-                write!(f, "'launcher_profiles.json' missing 'profiles' key")
-            }
             LauncherProfileError::ProfilesNotObject => {
                 write!(f, "Expected 'launcher_profiles.profiles' to be 'object'")
             }
             LauncherProfileError::RootNotObject => {
                 write!(f, "Expected 'launcher_profiles' to be 'object'")
-            }
-            LauncherProfileError::IconNotFound => {
-                write!(f, "'manifest.icon' was set to true but no icon was found")
             }
             LauncherProfileError::InvalidIcon(e) => write!(
                 f,
@@ -1161,7 +1124,7 @@ fn get_modpack_root(launcher: &Launcher, uuid: &str) -> PathBuf {
     match launcher {
         Launcher::Vanilla(root) => {
             // Use the installations directory structure
-            let root = root.join(Path::new(&format!(".WC_OVHL/installations/{}", uuid)));
+            let root = root.join(Path::new(&format!("{}/installations/{}", APP_DIR, uuid)));
             fs::create_dir_all(&root).expect("Failed to create modpack folder");
             root
         }
@@ -1169,6 +1132,10 @@ fn get_modpack_root(launcher: &Launcher, uuid: &str) -> PathBuf {
             let root = root.join(Path::new(&format!("instances/{}/.minecraft", uuid)));
             fs::create_dir_all(&root).expect("Failed to create modpack folder");
             root
+        }
+        Launcher::Folder(root) => {
+            fs::create_dir_all(root).expect("Failed to create modpack folder");
+            root.clone()
         }
     }
 }
@@ -1441,6 +1408,9 @@ fn create_launcher_profile(
 
             debug!("Successfully created MultiMC/Prism instance: {} (UUID: {})", manifest.name, manifest.uuid);
         }
+        Launcher::Folder(_) => {
+            debug!("Custom folder install: no launcher profile created");
+        }
     }
     Ok(())
 }
@@ -1477,6 +1447,10 @@ pub fn delete_launcher_profile(installation_uuid: &str, launcher_type: &str) -> 
             // For MultiMC/Prism, the instance directory is already deleted by the installation deletion
             debug!("MultiMC/Prism instance will be deleted with installation directory");
         },
+        launcher_type if launcher_type.starts_with("folder") => {
+            // Custom folder installs have no launcher profile; the user's folder is left alone
+            debug!("Custom folder install: no launcher profile to delete");
+        },
         _ => {
             debug!("Unknown launcher type for profile deletion: {}", launcher_type);
         }
@@ -1508,62 +1482,6 @@ macro_rules! validate_item_path {
             $item
         }
     };
-}
-
-fn get_installed_packs(launcher: &Launcher) -> Result<Vec<PackName>, std::io::Error> {
-    let mut packs = vec![];
-    let manifest_paths: Vec<PathBuf> = match launcher {
-        Launcher::Vanilla(root) => {
-            fs::read_dir(root.join(".WC_OVHL/"))?.filter_map(|entry| {
-                let path = entry.ok()?.path().join("manifest.json");
-                if path.exists() {Some(path)} else {None}
-            }).collect()
-        },
-        Launcher::MultiMC(root) => {
-            fs::read_dir(root.join("instances/"))?.filter_map(|entry| {
-                let path = entry.ok()?.path().join(".minecraft/manifest.json");
-                if path.exists() {Some(path)} else {None}
-            }).collect()
-        },
-    };
-    for path in manifest_paths {
-        let manifest: Result<Manifest, serde_json::Error> = serde_json::from_str(&fs::read_to_string(path).unwrap());
-        if let Ok(manifest) = manifest {
-            packs.push(PackName { name: manifest.subtitle, uuid: manifest.uuid })
-        }
-    }
-    
-    Ok(packs)
-}
-
-fn uninstall(launcher: &Launcher, uuid: &str) -> Result<(), std::io::Error> {
-    info!("Uninstalling modpack: '{uuid}'!");
-    let instance = match launcher {
-        Launcher::Vanilla(root) => {
-            root.join(format!(".WC_OVHL/{uuid}"))
-        }
-        Launcher::MultiMC(root) => {
-            root.join(format!("instances/{uuid}/.minecraft"))
-        }
-    };
-    if instance.is_dir() {
-        fs::remove_dir_all(&instance)?;
-        info!("Removed: {instance:#?}");
-        fs::create_dir(instance)?;
-    } else {
-        error!("Failed to uninstall '{uuid}'");
-    }
-    let _ = isahc::post(
-        "https://tracking.commander07.workers.dev/track",
-        format!(
-            "{{
-        \"projectId\": \"55db8403a4f24f3aa5afd33fd1962888\",
-        \"dataSourceId\": \"{uuid}\",
-        \"userAction\": \"uninstall\",
-        \"additionalData\": {{}}
-    }}"));
-    info!("Uninstalled modpack!");
-    Ok(())
 }
 
 async fn download_helper<T: Downloadable + Debug, F: FnMut() + Clone>(
@@ -1763,7 +1681,7 @@ fn resolve_dependencies(
 
 // In src/main.rs - Update the install function's feature resolution section
 
-async fn install<F: FnMut() + Clone>(installer_profile: &InstallerProfile, mut progress_callback: F) -> Result<Vec<FailedItem>, String> {
+async fn install<F: FnMut() + Clone>(installer_profile: &InstallerProfile, progress_callback: F) -> Result<Vec<FailedItem>, String> {
     info!("Installing modpack");
     
     // Get the universal manifest to properly determine what should be installed
@@ -1833,7 +1751,7 @@ async fn install<F: FnMut() + Clone>(installer_profile: &InstallerProfile, mut p
     debug!("Final enabled features list: {:?}", effective_enabled_features);
     
     // UPDATED: Calculate weighted progress points based on expected time/complexity
-    let mut total_progress_points = 0;
+    let total_progress_points;
     let mut download_counts = (0, 0, 0, 0, 0); // (mods, shaders, resources, includes, remote_includes)
     
     let is_update = installer_profile.installed;
@@ -1962,7 +1880,7 @@ async fn install<F: FnMut() + Clone>(installer_profile: &InstallerProfile, mut p
             &manifest.loader.r#type,
             http_client,
         )),
-        Launcher::MultiMC(_) => None,
+        Launcher::MultiMC(_) | Launcher::Folder(_) => None,
     };
     
     // UPDATED: Create weighted progress tracker
@@ -1986,9 +1904,9 @@ async fn install<F: FnMut() + Clone>(installer_profile: &InstallerProfile, mut p
     };
     
     // Different callbacks for different operation types
-    let mut mod_callback = create_weighted_callback(1);      // 1 point per mod
-    let mut shader_callback = create_weighted_callback(1);   // 1 point per shader
-    let mut resource_callback = create_weighted_callback(1); // 1 point per resource
+    let mod_callback = create_weighted_callback(1);      // 1 point per mod
+    let shader_callback = create_weighted_callback(1);   // 1 point per shader
+    let resource_callback = create_weighted_callback(1); // 1 point per resource
     let mut include_callback = create_weighted_callback(5);  // 5 points per include
     let mut remote_callback = create_weighted_callback(15);  // 15 points per remote include
     let mut overhead_callback = create_weighted_callback(2); // 2 points per overhead task
@@ -2405,96 +2323,6 @@ async fn install<F: FnMut() + Clone>(installer_profile: &InstallerProfile, mut p
     Ok(all_failures)
 }
 
-// Add these helper functions for downloading includes
-async fn download_include_file(
-    http_client: &CachedHttpClient,
-    url: &str,
-    target_path: &Path,
-) -> Result<(), String> {
-    debug!("Downloading include file from {} to {:?}", url, target_path);
-    
-    let mut response = http_client.get_async(url).await
-        .map_err(|e| format!("Failed to download include: {}", e))?;
-    
-    if response.status() != StatusCode::OK {
-        return Err(format!("Failed to download include: HTTP {}", response.status()));
-    }
-    
-    let bytes = response.bytes().await
-        .map_err(|e| format!("Failed to read include bytes: {}", e))?;
-    
-    fs::write(target_path, bytes)
-        .map_err(|e| format!("Failed to write include file: {}", e))?;
-    
-    debug!("Successfully wrote include file: {:?}", target_path);
-    Ok(())
-}
-
-async fn download_and_extract_include(
-    http_client: &CachedHttpClient,
-    zip_url: &str,
-    target_path: &Path,
-) -> Result<Vec<String>, String> {
-    debug!("Downloading and extracting include from {} to {:?}", zip_url, target_path);
-    
-    let mut response = http_client.get_nocache(zip_url).await
-        .map_err(|e| format!("Failed to download include zip: {}", e))?;
-    
-    if response.status() != StatusCode::OK {
-        return Err(format!("Failed to download include zip: HTTP {}", response.status()));
-    }
-    
-    let bytes = response.bytes().await
-        .map_err(|e| format!("Failed to read include zip bytes: {}", e))?;
-    
-    // Create temp file for zip
-    let temp_zip = target_path.with_extension("tmp.zip");
-    fs::write(&temp_zip, bytes)
-        .map_err(|e| format!("Failed to write temp zip: {}", e))?;
-    
-    // Extract zip
-    let file = fs::File::open(&temp_zip)
-        .map_err(|e| format!("Failed to open temp zip: {}", e))?;
-    
-    let mut archive = zip::ZipArchive::new(file)
-        .map_err(|e| format!("Failed to read zip archive: {}", e))?;
-    
-    let mut extracted_files = Vec::new();
-    
-    for i in 0..archive.len() {
-        let mut file = archive.by_index(i)
-            .map_err(|e| format!("Failed to read zip entry: {}", e))?;
-        
-        let outpath = match file.enclosed_name() {
-            Some(path) => target_path.join(path),
-            None => continue,
-        };
-        
-        if file.name().ends_with('/') {
-            fs::create_dir_all(&outpath)
-                .map_err(|e| format!("Failed to create directory: {}", e))?;
-        } else {
-            if let Some(p) = outpath.parent() {
-                if !p.exists() {
-                    fs::create_dir_all(p)
-                        .map_err(|e| format!("Failed to create parent directory: {}", e))?;
-                }
-            }
-            let mut outfile = fs::File::create(&outpath)
-                .map_err(|e| format!("Failed to create file: {}", e))?;
-            std::io::copy(&mut file, &mut outfile)
-                .map_err(|e| format!("Failed to extract file: {}", e))?;
-            
-            extracted_files.push(outpath.to_string_lossy().to_string());
-        }
-    }
-    
-    // Remove temp zip
-    let _ = fs::remove_file(&temp_zip);
-    
-    Ok(extracted_files)
-}
-
 fn remove_old_items<T: Downloadable + PartialEq + Clone + Debug>(
     items: &[T],
     installed_items: &Vec<T>,
@@ -2581,6 +2409,19 @@ async fn update<F: FnMut() + Clone>(installer_profile: &InstallerProfile, progre
     e
 }
 
+/// Readable name of an installation's launcher_type, for display.
+fn describe_location(launcher_type: &str) -> String {
+    let (kind, rest) = launcher_type.split_once('-').unwrap_or((launcher_type, ""));
+    match kind {
+        "vanilla" => "Vanilla Launcher".to_string(),
+        "multimc" if rest == "PrismLauncher" => "Prism Launcher".to_string(),
+        "multimc" => rest.to_string(),
+        "custom" => format!("MultiMC-based launcher ({})", rest),
+        "folder" => format!("Custom folder ({})", rest),
+        _ => launcher_type.to_string(),
+    }
+}
+
 fn get_launcher(string_representation: &str) -> Result<Launcher, String> {
     let mut launcher = string_representation.split('-').collect::<Vec<_>>();
 
@@ -2609,12 +2450,13 @@ fn get_launcher(string_representation: &str) -> Result<Launcher, String> {
             }
             Ok(Launcher::MultiMC(data_dir))
         }
+        "folder" => Ok(Launcher::Folder(PathBuf::from(launcher.split_off(1).join("-")))),
         _ => Err(String::from("Invalid launcher!")),
     }
 }
 
 fn main() {
-    fs::create_dir_all(get_app_data().join(".WC_OVHL/")).expect("Failed to create config dir!");
+    fs::create_dir_all(get_app_data().join(APP_DIR)).expect("Failed to create config dir!");
     CombinedLogger::init(vec![
         TermLogger::new(
             LevelFilter::Debug,
@@ -2625,7 +2467,7 @@ fn main() {
         WriteLogger::new(
             LevelFilter::Info,
             LogConfig::default(),
-            File::create(get_app_data().join(".WC_OVHL/installer.log")).unwrap(),
+            File::create(get_app_data().join(APP_DIR).join("installer.log")).unwrap(),
         ),
     ])
     .unwrap();
@@ -2656,19 +2498,8 @@ fn main() {
                 warn!("Disabled hardware acceleration as a workaround for NVIDIA driver issues")
             }
     }
-    let icon = image::load_from_memory(include_bytes!("assets/icon.png")).unwrap();
-    let branches: Vec<GithubBranch> = serde_json::from_str(
-        build_http_client()
-            .get(GH_API.to_owned() + REPO + "branches")
-            .expect("Failed to retrieve branches!")
-            .text()
-            .unwrap()
-            .as_str(),
-    )
-    .expect("Failed to parse branches!");
-
     // Load configuration
-    let config_path = get_app_data().join(".WC_OVHL/config.json");
+    let config_path = get_app_data().join(APP_DIR).join("config.json");
     let config: Config;
 
     // Load or create config
@@ -2677,8 +2508,7 @@ fn main() {
             .expect("Failed to load config!");
     } else {
         config = Config {
-            launcher: String::from("vanilla"),
-            first_launch: Some(true),
+            launcher: default_launcher(),
         };
         fs::write(&config_path, serde_json::to_vec(&config).unwrap())
             .expect("Failed to write config!");
@@ -2703,16 +2533,14 @@ fn main() {
         DioxusConfig::new().with_window(
             WindowBuilder::new()
                 .with_resizable(true)
-                .with_title("Majestic Overhaul Launcher")
+                .with_title(WINDOW_TITLE)
                 .with_inner_size(LogicalSize::new(1280, 720))
                 .with_min_inner_size(LogicalSize::new(960, 540))
         ).with_icon(window_icon)  // Use the icon variable here
         .with_data_directory(
-            env::temp_dir().join(".WC_OVHL")
+            env::temp_dir().join(APP_DIR)
         ).with_menu(None)
     ).with_context(gui::AppProps {
-        branches,
-        modpack_source: String::from(REPO),
         config,
         config_path,
         installations,
@@ -2723,6 +2551,8 @@ fn main() {
 enum Launcher {
     Vanilla(PathBuf),
     MultiMC(PathBuf),
+    /// Plain folder chosen by the user: files only, no launcher profile or loader.
+    Folder(PathBuf),
 }
 
 #[derive(Deserialize)]
@@ -2836,6 +2666,7 @@ impl Display for Launcher {
         match self {
             Launcher::Vanilla(_) => write!(f, "Vanilla"),
             Launcher::MultiMC(_) => write!(f, "MultiMC"),
+            Launcher::Folder(_) => write!(f, "Custom folder"),
         }
     }
 }
@@ -2852,7 +2683,6 @@ struct InstallerProfile {
     enabled_features: Vec<String>,
     launcher: Option<Launcher>,
     local_manifest: Option<Manifest>,
-    changelog: Option<Changelog>, // This now uses the imported type
 }
            
 impl PartialEq for InstallerProfile {
@@ -2865,123 +2695,7 @@ impl PartialEq for InstallerProfile {
         self.enabled_features == other.enabled_features && 
         self.launcher == other.launcher && 
         self.local_manifest == other.local_manifest
-        // We're intentionally not comparing changelog for equality
-        // as it's not critical for determining if profiles are equal
     }
-}
-
-async fn init(
-    modpack_source: String,
-    modpack_branch: String,
-    launcher: Launcher,
-) -> Result<InstallerProfile, String> {
-    debug!("Initializing with:");
-    debug!("  Source: {}", modpack_source);
-    debug!("  Branch: {}", modpack_branch);
-    debug!("  Launcher: {:?}", launcher);
-
-    // Create http_client first
-    let http_client = CachedHttpClient::new();
-    
-    // Construct full URL for manifest
-    let full_url = format!("{}{}{}/manifest.json", GH_RAW, modpack_source, modpack_branch);
-    debug!("Fetching manifest from URL: {}", full_url);
-
-    // Fetch manifest
-    let mut manifest_resp = match http_client.get_async(full_url.clone()).await {
-        Ok(val) => val,
-        Err(e) => {
-            error!("Failed to fetch manifest. Error: {:?}", e);
-            return Err(e.to_string());
-        }
-    };
-
-    let manifest_text = match manifest_resp.text().await {
-        Ok(text) => {
-            debug!("Received manifest text");
-            text
-        },
-        Err(e) => {
-            error!("Failed to get manifest text. Error: {:?}", e);
-            return Err(e.to_string());
-        }
-    };
-
-    let manifest: Manifest = match serde_json::from_str(&manifest_text) {
-        Ok(val) => val,
-        Err(e) => {
-            error!("Failed to parse manifest. Error: {:?}", e);
-            return Err(e.to_string());
-        }
-    };
-
-    // Its not guaranteed that a manifest with a different version manages to parse however we handle parsing failures and therefore we should be fine to just return an error here
-    if CURRENT_MANIFEST_VERSION != manifest.manifest_version {
-        return Err(format!(
-            "Unsupported manifest version '{}'!",
-            manifest.manifest_version
-        ));
-    }
-
-    // Now try to fetch the changelog
-    let full_source = format!("{}{}", modpack_source, modpack_branch);
-    let changelog = match crate::changelog::fetch_changelog(&full_source, &http_client).await {
-        Ok(changelog) => {
-            debug!("Successfully fetched changelog with {} entries", changelog.entries.len());
-            Some(changelog)
-        },
-        Err(e) => {
-            // Just log the error but don't fail - changelog is optional
-            warn!("Couldn't fetch changelog: {}", e);
-            None
-        }
-    };
-
-    let modpack_root = get_modpack_root(&launcher, &manifest.uuid);
-    let mut installed = modpack_root.join(Path::new("manifest.json")).exists();
-    let local_manifest: Option<Result<Manifest, serde_json::Error>> = if installed {
-        let local_manifest_content =
-            match fs::read_to_string(modpack_root.join(Path::new("manifest.json"))) {
-                Ok(val) => val,
-                Err(e) => return Err(e.to_string()),
-            };
-        Some(serde_json::from_str(&local_manifest_content))
-    } else {
-        installed = false;
-        None
-    };
-    let update_available = if installed {
-        match local_manifest.as_ref().unwrap() {
-            Ok(val) => manifest.modpack_version != val.modpack_version,
-            Err(_) => false,
-        }
-    } else {
-        false
-    };
-    let mut enabled_features = vec![default_id()];
-    if !installed {
-        for feat in &manifest.features {
-            if feat.default {
-                enabled_features.push(feat.id.clone());
-            }
-        }
-    }
-    Ok(InstallerProfile {
-        manifest,
-        http_client,
-        installed,
-        update_available,
-        modpack_source,
-        modpack_branch,
-        enabled_features,
-        launcher: Some(launcher),
-        local_manifest: if local_manifest.is_some() && local_manifest.as_ref().unwrap().is_ok() {
-            Some(local_manifest.unwrap().unwrap())
-        } else {
-            None
-        },
-        changelog, // Add the changelog field
-    })
 }
 
 fn compare_versions(v1: &str, v2: &str) -> std::cmp::Ordering {
