@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 use std::fs;
 use serde_json::{Value, json};
-use log::{debug, warn};
+use log::debug;
 
 // Default optimized JVM args
 pub const DEFAULT_JVM_ARGS: &str = "-XX:+UseG1GC -XX:+UnlockExperimentalVMOptions -XX:G1NewSizePercent=20 -XX:G1ReservePercent=20 -XX:MaxGCPauseMillis=50 -XX:G1HeapRegionSize=32M -Xmx4G";
@@ -85,7 +85,7 @@ pub fn update_jvm_args(profile_id: &str, jvm_args: &str) -> Result<(), String> {
 pub fn get_jvm_args(profile_id: &str) -> Result<String, String> {
     // First check if we have custom arguments in our own config
     let app_data = crate::get_app_data();
-    let custom_args_path = app_data.join(format!(".WC_OVHL/{}/jvm_args.txt", profile_id));
+    let custom_args_path = app_data.join(crate::APP_DIR).join(profile_id).join("jvm_args.txt");
     
     if custom_args_path.exists() {
         match fs::read_to_string(&custom_args_path) {
@@ -100,7 +100,7 @@ pub fn get_jvm_args(profile_id: &str) -> Result<String, String> {
     }
     
     // Check for JVM args in the manifest
-    let manifest_path = app_data.join(format!(".WC_OVHL/{}/manifest.json", profile_id));
+    let manifest_path = app_data.join(crate::APP_DIR).join(profile_id).join("manifest.json");
     if manifest_path.exists() {
         if let Ok(content) = fs::read_to_string(&manifest_path) {
             if let Ok(manifest) = serde_json::from_str::<Value>(&content) {
@@ -148,186 +148,6 @@ pub fn get_jvm_args(profile_id: &str) -> Result<String, String> {
     // Return default if not found
     debug!("No specific JVM args found, using default: {}", DEFAULT_JVM_ARGS);
     Ok(DEFAULT_JVM_ARGS.to_string())
-}
-
-pub fn update_memory_allocation(installation_id: &str, memory_mb: i32) -> Result<(), String> {
-    debug!("Updating memory allocation for {} to {}MB", installation_id, memory_mb);
-    
-    // Load the installation
-    let app_data = get_app_data_dir();
-    let installation_dir = app_data.join(format!(".WC_OVHL/installations/{}", installation_id));
-    let config_path = installation_dir.join("installation.json");
-    
-    if !config_path.exists() {
-        return Err("Installation not found".to_string());
-    }
-    
-    // Read and update the installation config
-    let content = fs::read_to_string(&config_path)
-        .map_err(|e| format!("Failed to read installation config: {}", e))?;
-    
-    let mut installation: serde_json::Value = serde_json::from_str(&content)
-        .map_err(|e| format!("Failed to parse installation config: {}", e))?;
-    
-    // Update memory allocation field
-    if let Some(obj) = installation.as_object_mut() {
-        obj.insert("memory_allocation".to_string(), serde_json::Value::Number(serde_json::Number::from(memory_mb)));
-        
-        // Update Java args - remove any existing -Xmx and -Xms
-        if let Some(java_args) = obj.get("java_args").and_then(|v| v.as_str()) {
-            let mut parts: Vec<&str> = java_args.split_whitespace().collect();
-            // Remove any existing memory arguments
-            parts.retain(|part| !part.starts_with("-Xmx") && !part.starts_with("-Xms"));
-            
-            // Add the new memory parameter (only -Xmx, no -Xms)
-            let memory_param = if memory_mb >= 1024 {
-                format!("-Xmx{}G", memory_mb / 1024)
-            } else {
-                format!("-Xmx{}M", memory_mb)
-            };
-            
-            parts.push(&memory_param);
-            
-            // Join and update
-            let updated_args = parts.join(" ");
-            obj.insert("java_args".to_string(), serde_json::Value::String(updated_args));
-            
-            debug!("Updated Java args: {}", obj.get("java_args").unwrap());
-        }
-    }
-    
-    // Write back
-    let updated_json = serde_json::to_string_pretty(&installation)
-        .map_err(|e| format!("Failed to serialize installation: {}", e))?;
-    
-    fs::write(&config_path, updated_json)
-        .map_err(|e| format!("Failed to write installation config: {}", e))?;
-    
-    // Also update the launcher profile
-    update_launcher_profile_memory(installation_id, memory_mb)?;
-    
-    Ok(())
-}
-
-// Get the JVM args for an installation
-pub fn get_installation_jvm_args(installation_id: &str) -> Result<String, String> {
-    let app_data = get_app_data_dir();
-    let installation_dir = app_data.join(format!(".WC_OVHL/installations/{}", installation_id));
-    
-    // First try to read from the installation's config
-    let config_path = installation_dir.join("installation.json");
-    if config_path.exists() {
-        match fs::read_to_string(&config_path) {
-            Ok(content) => {
-                match serde_json::from_str::<serde_json::Value>(&content) {
-                    Ok(json) => {
-                        if let Some(java_args) = json["java_args"].as_str() {
-                            return Ok(java_args.to_string());
-                        }
-                    },
-                    Err(e) => warn!("Failed to parse installation config: {}", e)
-                }
-            },
-            Err(e) => warn!("Failed to read installation config: {}", e)
-        }
-    }
-
-    // Fallback to default if not found
-    Ok("-XX:+UseG1GC -XX:+UnlockExperimentalVMOptions -XX:G1NewSizePercent=20 -XX:G1ReservePercent=20 -XX:MaxGCPauseMillis=50 -XX:G1HeapRegionSize=32M -Xmx4G".to_string())
-}
-
-// Save JVM args for an installation
-fn save_jvm_args(installation_id: &str, args: &str) -> Result<(), String> {
-    let app_data = get_app_data_dir();
-    let installation_dir = app_data.join(format!(".WC_OVHL/installations/{}", installation_id));
-    
-    // Make sure directory exists
-    fs::create_dir_all(&installation_dir)
-        .map_err(|e| format!("Failed to create installation directory: {}", e))?;
-    
-    // Try to update the installation's config file
-    let config_path = installation_dir.join("installation.json");
-    if config_path.exists() {
-        match fs::read_to_string(&config_path) {
-            Ok(content) => {
-                match serde_json::from_str::<serde_json::Value>(&content) {
-                    Ok(mut json) => {
-                        if let Some(obj) = json.as_object_mut() {
-                            obj.insert("java_args".to_string(), serde_json::Value::String(args.to_string()));
-                            
-                            match serde_json::to_string_pretty(&json) {
-                                Ok(updated_json) => {
-                                    match fs::write(&config_path, updated_json) {
-                                        Ok(_) => {
-                                            debug!("Updated JVM args in installation config");
-                                            return Ok(());
-                                        },
-                                        Err(e) => warn!("Failed to write updated config: {}", e)
-                                    }
-                                },
-                                Err(e) => warn!("Failed to serialize updated config: {}", e)
-                            }
-                        }
-                    },
-                    Err(e) => warn!("Failed to parse installation config: {}", e)
-                }
-            },
-            Err(e) => warn!("Failed to read installation config: {}", e)
-        }
-    }
-    
-    // If we couldn't update the config file, save to a separate file
-    let args_path = installation_dir.join("jvm_args.txt");
-    match fs::write(&args_path, args) {
-        Ok(_) => {
-            debug!("Saved JVM args to separate file");
-            Ok(())
-        },
-        Err(e) => Err(format!("Failed to save JVM args: {}", e))
-    }
-}
-
-// Helper to get app data directory
-fn get_app_data_dir() -> PathBuf {
-    if cfg!(target_os = "windows") {
-        dirs::config_dir().unwrap_or_else(|| PathBuf::from("."))
-    } else if cfg!(target_os = "macos") {
-        dirs::config_dir().unwrap_or_else(|| PathBuf::from("."))
-    } else {
-        // Linux
-        dirs::home_dir().unwrap_or_else(|| PathBuf::from("."))
-    }
-}
-
-// Extract current memory value from JVM args
-pub fn extract_memory_from_args(args: &str) -> Option<i32> {
-    let parts: Vec<&str> = args.split_whitespace().collect();
-    
-    for part in parts {
-        if part.starts_with("-Xmx") {
-            let mem_str = &part[4..]; // Remove "-Xmx" prefix
-            
-            // Check for GB format
-            if mem_str.ends_with('G') || mem_str.ends_with('g') {
-                if let Ok(gb) = mem_str[..mem_str.len()-1].parse::<i32>() {
-                    return Some(gb * 1024); // Convert GB to MB
-                }
-            }
-            // Check for MB format
-            else if mem_str.ends_with('M') || mem_str.ends_with('m') {
-                if let Ok(mb) = mem_str[..mem_str.len()-1].parse::<i32>() {
-                    return Some(mb);
-                }
-            }
-            // Try parsing as just a number (assumed MB)
-            else if let Ok(mb) = mem_str.parse::<i32>() {
-                return Some(mb);
-            }
-        }
-    }
-    
-    // Default to 4GB if not found
-    Some(4 * 1024)
 }
 
 pub fn update_launcher_profile_memory(installation_id: &str, memory_mb: i32) -> Result<(), String> {
