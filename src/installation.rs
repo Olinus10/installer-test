@@ -1164,6 +1164,14 @@ let metadata = BackupMetadata {
         Ok(())
     }
 
+    /// Folder the game files are installed in (differs from installation_path,
+    /// which holds the installer's own data, for Prism/MultiMC and custom folders).
+    pub fn game_dir(&self) -> PathBuf {
+        crate::get_launcher(&self.launcher_type)
+            .map(|launcher| crate::modpack_root_path(&launcher, &self.id))
+            .unwrap_or_else(|_| self.installation_path.clone())
+    }
+
     pub fn save(&self) -> Result<(), String> {
         let installation_dir = get_installations_dir().join(&self.id);
         
@@ -2187,6 +2195,18 @@ pub fn delete_installation(id: &str) -> Result<(), String> {
     save_installations_index(&index)
         .map_err(|e| format!("Failed to save installations index: {}", e))?;
     
+    // Custom folder installs: remove the folder the installer created for it
+    if let Some(folder) = installation.launcher_type.strip_prefix("folder-") {
+        let folder = PathBuf::from(folder);
+        let marker = std::fs::read_to_string(folder.join(crate::FOLDER_MARKER)).unwrap_or_default();
+        if marker.trim() == installation.id {
+            std::fs::remove_dir_all(&folder)
+                .map_err(|e| format!("Failed to delete installation folder {}: {}", folder.display(), e))?;
+        } else {
+            debug!("Not deleting {}: no installer marker for this installation", folder.display());
+        }
+    }
+
     // Delete installation directory
     let installation_dir = get_installations_dir().join(id);
     if installation_dir.exists() {
