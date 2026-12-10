@@ -1,5 +1,6 @@
 /* Feature Dependencies Styling */
-.feature-dependencies, .feature-incompatibilities, .feature-authors {
+.feature-dependencies,
+.feature-authors {
     font-size: 0.85rem;
     margin-top: 8px;
     color: rgba(255, 255, 255, 0.7);
@@ -12,9 +13,6 @@
     border-left: 2px solid #0a5d23;
 }
 
-.feature-incompatibilities {
-    border-left: 2px solid #d95248;
-}
 
 .feature-authors {
     border-left: 2px solid #ffb900;
@@ -26,10 +24,6 @@
     color: #4abb6e;
 }
 
-.incompatibility-list {
-    font-weight: 600;
-    color: #ff8881;
-}
 
 .author-link {
     font-weight: 600;
@@ -44,10 +38,7 @@
 }
 
 /* Animation for the category sections */
-.feature-category-section {
-    animation: fade-in-up 0.4s ease-out forwards;
-    transform-origin: top center;
-}
+
 
 @keyframes fade-in-up {
     from {
@@ -107,76 +98,14 @@
 }
 
 /* Tab navigation improvements */
-.installation-tabs {
-    display: flex;
-    background-color: rgba(0, 0, 0, 0.5);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    padding: 0 15px;
-}
 
-.tab-button {
-    padding: 16px 25px;
-    background-color: transparent;
-    border: none;
-    color: #fff;
-    font-family: "REGULAR_FONT";
-    font-size: 1.1rem;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    opacity: 0.7;
-    border-bottom: 3px solid transparent;
-    position: relative;
-}
-
-.tab-button::after {
-    content: '';
-    position: absolute;
-    left: 50%;
-    bottom: -3px;
-    width: 0;
-    height: 3px;
-    background-color: #0a5d23;
-    transition: all 0.3s ease;
-    transform: translateX(-50%);
-}
-
-.tab-button:hover {
-    opacity: 1;
-    background-color: rgba(255, 255, 255, 0.05);
-}
-
-.tab-button:hover::after {
-    width: 30px;
-}
-
-.tab-button.active {
-    opacity: 1;
-    border-bottom: 3px solid #0a5d23;
-    background-color: rgba(7, 60, 23, 0.1);
-}
-
-.tab-button.active::after {
-    width: 100%;
-}
 
 /* Add a badge to tabs when they have changes */
-.tab-button .modified-badge {
-    position: absolute;
-    top: 10px;
-    right: 10px;
-    width: 8px;
-    height: 8px;
-    background-color: #ffb900;
-    border-radius: 50%;
-    display: block;
-}
+
 
 /* Installation Management Improvements */
 .installation-management-container {
     padding-bottom: 30px;
 }
 
-.installation-content {
-    padding: 30px;
-    min-height: 500px;
-}
+
