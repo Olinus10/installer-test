@@ -8,7 +8,6 @@ use isahc::AsyncReadResponseExt;
 use crate::CachedHttpClient;
 use crate::Author;
 
-use crate::preset::{Preset, PresetsContainer};
 
 // Structure for a mod/component in the universal manifest
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
@@ -457,10 +456,15 @@ let includes: Vec<crate::Include> = universal.include.iter().map(|inc| {
     }
 }
 
-// Rest of the existing functions remain the same...
+/// Manifest file read by the installer. Tester builds read the test manifest.
+#[cfg(not(feature = "tester"))]
+pub const MANIFEST_FILE: &str = "universal.json";
+#[cfg(feature = "tester")]
+pub const MANIFEST_FILE: &str = "universal-test.json";
+
 pub async fn load_universal_manifest(http_client: &CachedHttpClient, url: Option<&str>) -> Result<UniversalManifest, ManifestError> {
-    let manifest_url = url.unwrap_or("https://raw.githubusercontent.com/Wynncraft-Overhaul/majestic-overhaul/master/universal.json");
-    error!("MANIFEST URL BEING USED: {}", manifest_url);
+    let default_url = format!("https://raw.githubusercontent.com/Wynncraft-Overhaul/majestic-overhaul/master/{}", MANIFEST_FILE);
+    let manifest_url = url.unwrap_or(&default_url);
     debug!("Loading universal manifest from: {}", manifest_url);
     
     let mut retries = 0;
@@ -483,7 +487,7 @@ pub async fn load_universal_manifest(http_client: &CachedHttpClient, url: Option
                     return Err(ManifestError {
                         message: format!("Failed to fetch universal manifest: HTTP {}", status),
                         error_type: ManifestErrorType::NetworkError,
-                        file_name: "universal.json".to_string(),
+                        file_name: MANIFEST_FILE.to_string(),
                         raw_content: None,
                     });
                 }
@@ -496,7 +500,7 @@ pub async fn load_universal_manifest(http_client: &CachedHttpClient, url: Option
                             return Err(ManifestError {
                                 message: format!("Invalid JSON syntax: {}", json_err),
                                 error_type: ManifestErrorType::SyntaxError,
-                                file_name: "universal.json".to_string(),
+                                file_name: MANIFEST_FILE.to_string(),
                                 raw_content,
                             });
                         }
@@ -512,7 +516,7 @@ pub async fn load_universal_manifest(http_client: &CachedHttpClient, url: Option
                                 return Err(ManifestError {
                                     message: format!("Failed to parse universal manifest: {}", e),
                                     error_type: ManifestErrorType::DeserializationError,
-                                    file_name: "universal.json".to_string(),
+                                    file_name: MANIFEST_FILE.to_string(),
                                     raw_content,
                                 });
                             }
@@ -531,7 +535,7 @@ pub async fn load_universal_manifest(http_client: &CachedHttpClient, url: Option
                         return Err(ManifestError {
                             message: format!("Failed to read universal manifest: {}", e),
                             error_type: ManifestErrorType::NetworkError,
-                            file_name: "universal.json".to_string(),
+                            file_name: MANIFEST_FILE.to_string(),
                             raw_content: None,
                         });
                     }
@@ -550,7 +554,7 @@ pub async fn load_universal_manifest(http_client: &CachedHttpClient, url: Option
                 return Err(ManifestError {
                     message: format!("Failed to fetch universal manifest: {}", e),
                     error_type: ManifestErrorType::NetworkError,
-                    file_name: "universal.json".to_string(),
+                    file_name: MANIFEST_FILE.to_string(),
                     raw_content: None,
                 });
             }
