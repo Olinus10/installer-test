@@ -123,7 +123,7 @@
     box-shadow: 0 0 20px rgba(76, 175, 80, 0.3);
 }
 
-/* Right section - Launch button */
+/* Right section */
 .header-right {
     display: flex;
     align-items: center;
@@ -131,28 +131,6 @@
     flex: 0 0 auto;
 }
 
-/* Launch button styling */
-.header-launch-button {
-    background: linear-gradient(135deg, #FFD700, #FFA500);
-    border: 2px solid rgba(255, 215, 0, 0.6);
-    border-radius: 14px;
-    padding: 12px 32px;
-    font-family: "HEADER_FONT";
-    font-size: 1.1rem;
-    color: #1a1a1a;
-    cursor: pointer;
-    text-transform: uppercase;
-    letter-spacing: 2px;
-    font-weight: 700;
-    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-    box-shadow: 
-        0 6px 20px rgba(255, 215, 0, 0.4),
-        0 0 30px rgba(255, 215, 0, 0.3),
-        inset 0 -3px 10px rgba(0, 0, 0, 0.1);
-    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    position: relative;
-    overflow: hidden;
-}
 
 /* Tab modified indicator */
 .tab-modified-dot {
@@ -178,84 +156,6 @@
     50% { transform: scale(1.2); opacity: 0.8; }
 }
 
-/* Right section with launch button */
-.installation-header-right {
-    display: flex;
-    align-items: center;
-    gap: 15px;
-}
-
-/* Launch button in header */
-.header-launch-button {
-    background: linear-gradient(135deg, #FFD700, #FFA500);
-    border: 2px solid rgba(255, 215, 0, 0.6);
-    border-radius: 14px;
-    padding: 12px 32px;
-    font-family: "HEADER_FONT";
-    font-size: 1.2rem;
-    color: #1a1a1a;
-    cursor: pointer;
-    text-transform: uppercase;
-    letter-spacing: 2px;
-    font-weight: 700;
-    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-    box-shadow: 
-        0 8px 25px rgba(255, 215, 0, 0.4),
-        0 0 40px rgba(255, 215, 0, 0.3),
-        inset 0 -3px 10px rgba(0, 0, 0, 0.1);
-    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    position: relative;
-    overflow: hidden;
-}
-
-.header-launch-button::before {
-    content: '';
-    position: absolute;
-    top: -50%;
-    left: -50%;
-    width: 200%;
-    height: 200%;
-    background: linear-gradient(
-        45deg,
-        transparent,
-        rgba(255, 255, 255, 0.3),
-        rgba(255, 255, 255, 0.6),
-        rgba(255, 255, 255, 0.3),
-        transparent
-    );
-    transform: rotate(45deg);
-    animation: launchShimmer 3s linear infinite;
-}
-
-@keyframes launchShimmer {
-    0% { transform: translateX(-100%) translateY(-100%) rotate(45deg); }
-    100% { transform: translateX(100%) translateY(100%) rotate(45deg); }
-}
-
-.header-launch-button:hover {
-    transform: translateY(-3px) scale(1.05);
-    background: linear-gradient(135deg, #FFEF94, #FFD700);
-    box-shadow: 
-        0 12px 35px rgba(255, 215, 0, 0.6),
-        0 0 60px rgba(255, 215, 0, 0.7);
-}
-
-.header-launch-button:active {
-    transform: translateY(-1px) scale(1.02);
-}
-
-.header-launch-button:disabled {
-    background: linear-gradient(135deg, #404040, #2a2a2a);
-    border: 2px solid rgba(100, 100, 100, 0.4);
-    color: #888888;
-    cursor: not-allowed;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
-    animation: none;
-}
-
-.header-launch-button:disabled::before {
-    display: none;
-}
 
 /* Modern Universal Footer Styles */
 .modern-footer {
@@ -402,42 +302,14 @@
 }
 
 /* Responsive adjustments */
-@media (max-width: 1024px) {
-    .installation-header-title {
-        font-size: 1.4rem;
-    }
-    
-    .installation-tab {
-        padding: 8px 16px;
-        font-size: 0.9rem;
-    }
-    
-    .header-launch-button {
-        padding: 10px 24px;
-        font-size: 1rem;
-    }
-}
+
 
 @media (max-width: 768px) {
-    .installation-header {
-        height: auto;
-        padding: 15px;
-        flex-direction: column;
-        gap: 15px;
-    }
+
     
-    .installation-header-left,
-    .installation-header-center,
-    .installation-header-right {
-        width: 100%;
-        justify-content: center;
-    }
+
     
-    .installation-footer {
-        flex-direction: column;
-        gap: 15px;
-        padding: 15px;
-    }
+
     
     .footer-info {
         flex-wrap: wrap;
@@ -487,23 +359,7 @@
 }
 
 /* Hide old styled elements */
-.app-header,
-.installation-header,
-.installation-footer,
-.installation-header-compact,
-.header-top-row,
-.installation-actions,
-.features-tab-actions,
-.installation-integrated-header,
-.header-left-section,
-.header-center-section,
-.header-right-section,
-.header-installation-info,
-.header-installation-meta,
-.header-tabs,
-.header-launch-section {
-    display: none !important;
-}
+
 
 /* Update main container spacing */
 .main-container {
@@ -517,79 +373,11 @@
     min-height: 100vh;
     max-width: 100%;
     animation: contentFadeIn 0.6s ease-out;
-}0.885, 0.32, 1.275);
-    position: relative;
-    overflow: hidden;
 }
 
-.header-launch-button::before {
-    content: '';
-    position: absolute;
-    top: -50%;
-    left: -50%;
-    width: 200%;
-    height: 200%;
-    background: linear-gradient(
-        45deg,
-        transparent,
-        rgba(255, 255, 255, 0.3),
-        rgba(255, 255, 255, 0.6),
-        rgba(255, 255, 255, 0.3),
-        transparent
-    );
-    transform: rotate(45deg);
-    animation: launchShimmer 3s linear infinite;
-}
-
-@keyframes launchShimmer {
-    0% { transform: translateX(-100%) translateY(-100%) rotate(45deg); }
-    100% { transform: translateX(100%) translateY(100%) rotate(45deg); }
-}
-
-.header-launch-button:hover {
-    transform: translateY(-3px) scale(1.05);
-    background: linear-gradient(135deg, #FFEF94, #FFD700);
-    box-shadow: 
-        0 12px 35px rgba(255, 215, 0, 0.6),
-        0 0 60px rgba(255, 215, 0, 0.7);
-}
-
-.header-launch-button:active {
-    transform: translateY(-1px) scale(1.02);
-}
-
-.header-launch-button:disabled {
-    background: linear-gradient(135deg, #404040, #2a2a2a);
-    border: 2px solid rgba(100, 100, 100, 0.4);
-    color: #888888;
-    cursor: not-allowed;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
-    animation: none;
-}
-
-.header-launch-button:disabled::before {
-    display: none;
-}
 
 /* Installation Footer Styles */
-.installation-footer {
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    background: linear-gradient(135deg, rgba(0, 0, 0, 0.95), rgba(20, 20, 20, 0.98));
-    backdrop-filter: blur(20px);
-    box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.6), 0 0 40px rgba(0, 0, 0, 0.3);
-    z-index: 1000;
-    padding: 20px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 20px 20px 0 0;
-    margin: 0 10px;
-    animation: footerSlideUp 0.5s ease-out;
-}
+
 
 @keyframes footerSlideUp {
     from {
@@ -737,42 +525,14 @@
 }
 
 /* Responsive adjustments */
-@media (max-width: 1024px) {
-    .installation-header-title {
-        font-size: 1.4rem;
-    }
-    
-    .installation-tab {
-        padding: 8px 16px;
-        font-size: 0.9rem;
-    }
-    
-    .header-launch-button {
-        padding: 10px 24px;
-        font-size: 1rem;
-    }
-}
+
 
 @media (max-width: 768px) {
-    .installation-header {
-        height: auto;
-        padding: 15px;
-        flex-direction: column;
-        gap: 15px;
-    }
+
     
-    .installation-header-left,
-    .installation-header-center,
-    .installation-header-right {
-        width: 100%;
-        justify-content: center;
-    }
+
     
-    .installation-footer {
-        flex-direction: column;
-        gap: 15px;
-        padding: 15px;
-    }
+
     
     .footer-info {
         flex-wrap: wrap;
@@ -805,12 +565,6 @@
     text-align: center;
 }
 
-.footer-heading {
-    font-family: "HEADER_FONT";
-    font-size: 1.1rem;
-    margin: 0 0 8px 0;
-    color: rgba(255, 255, 255, 0.9);
-}
 
 .footer-text {
     font-size: 0.9rem;
@@ -859,19 +613,19 @@
 }
 
 /* Features tab - Green */
-.installation-page-content .nav-tab:nth-child(2) {
+.installation-page-content .nav-tab.tab-features {
     background: rgba(76, 175, 80, 0.15);
     border: 1px solid rgba(76, 175, 80, 0.3);
     color: rgba(255, 255, 255, 0.9);
 }
 
-.installation-page-content .nav-tab:nth-child(2):hover {
+.installation-page-content .nav-tab.tab-features:hover {
     background: rgba(76, 175, 80, 0.25);
     border-color: rgba(76, 175, 80, 0.5);
     box-shadow: 0 5px 15px rgba(76, 175, 80, 0.2);
 }
 
-.installation-page-content .nav-tab:nth-child(2).active {
+.installation-page-content .nav-tab.tab-features.active {
     background: linear-gradient(135deg, rgba(76, 175, 80, 0.35), rgba(60, 150, 64, 0.35));
     color: white;
     border-color: rgba(76, 175, 80, 0.6);
@@ -879,19 +633,19 @@
 }
 
 /* Performance tab - Red */
-.installation-page-content .nav-tab:nth-child(3) {
+.installation-page-content .nav-tab.tab-performance {
     background: rgba(244, 67, 54, 0.15);
     border: 1px solid rgba(244, 67, 54, 0.3);
     color: rgba(255, 255, 255, 0.9);
 }
 
-.installation-page-content .nav-tab:nth-child(3):hover {
+.installation-page-content .nav-tab.tab-performance:hover {
     background: rgba(244, 67, 54, 0.25);
     border-color: rgba(244, 67, 54, 0.5);
     box-shadow: 0 5px 15px rgba(244, 67, 54, 0.2);
 }
 
-.installation-page-content .nav-tab:nth-child(3).active {
+.installation-page-content .nav-tab.tab-performance.active {
     background: linear-gradient(135deg, rgba(244, 67, 54, 0.35), rgba(211, 47, 47, 0.35));
     color: white;
     border-color: rgba(244, 67, 54, 0.6);
@@ -899,19 +653,19 @@
 }
 
 /* Settings tab - Blue */
-.installation-page-content .nav-tab:nth-child(4) {
+.installation-page-content .nav-tab.tab-settings {
     background: rgba(33, 150, 243, 0.15);
     border: 1px solid rgba(33, 150, 243, 0.3);
     color: rgba(255, 255, 255, 0.9);
 }
 
-.installation-page-content .nav-tab:nth-child(4):hover {
+.installation-page-content .nav-tab.tab-settings:hover {
     background: rgba(33, 150, 243, 0.25);
     border-color: rgba(33, 150, 243, 0.5);
     box-shadow: 0 5px 15px rgba(33, 150, 243, 0.2);
 }
 
-.installation-page-content .nav-tab:nth-child(4).active {
+.installation-page-content .nav-tab.tab-settings.active {
     background: linear-gradient(135deg, rgba(33, 150, 243, 0.35), rgba(21, 101, 192, 0.35));
     color: white;
     border-color: rgba(33, 150, 243, 0.6);
@@ -974,14 +728,12 @@
 /* 7. POPUPS ABOVE HEADER/FOOTER */
 .modal-overlay,
 .wizard-overlay,
-.manifest-error-overlay,
 .update-warning-dialog {
     z-index: 2000 !important;
 }
 
 .modal-container,
-.installation-wizard,
-.manifest-error-container {
+.installation-wizard {
     z-index: 2001 !important;
 }
 
@@ -1019,7 +771,6 @@
 .installation-page-content .footer-actions {
     justify-content: center !important;
 }
-
 
 
 /* 1. DISCORD BUTTON FIXES AAAAAAAAAAAAAAAAAAA */
@@ -1077,22 +828,22 @@
 }
 
 /* Features tab - Green (1st tab after back button) */
-.installation-page .nav-tab:nth-of-type(2),
-.installation-management-container ~ * .nav-tab:nth-of-type(2) {
+.installation-page .nav-tab.tab-features,
+.installation-management-container ~ * .nav-tab.tab-features {
     background: rgba(76, 175, 80, 0.15) !important;
     border: 1px solid rgba(76, 175, 80, 0.3) !important;
     color: rgba(255, 255, 255, 0.9) !important;
 }
 
-.installation-page .nav-tab:nth-of-type(2):hover,
-.installation-management-container ~ * .nav-tab:nth-of-type(2):hover {
+.installation-page .nav-tab.tab-features:hover,
+.installation-management-container ~ * .nav-tab.tab-features:hover {
     background: rgba(76, 175, 80, 0.25) !important;
     border-color: rgba(76, 175, 80, 0.5) !important;
     box-shadow: 0 5px 15px rgba(76, 175, 80, 0.2) !important;
 }
 
-.installation-page .nav-tab:nth-of-type(2).active,
-.installation-management-container ~ * .nav-tab:nth-of-type(2).active {
+.installation-page .nav-tab.tab-features.active,
+.installation-management-container ~ * .nav-tab.tab-features.active {
     background: linear-gradient(135deg, rgba(76, 175, 80, 0.35), rgba(60, 150, 64, 0.35)) !important;
     color: white !important;
     border-color: rgba(76, 175, 80, 0.6) !important;
@@ -1100,22 +851,22 @@
 }
 
 /* Performance tab - Red (2nd tab after back button) */
-.installation-page .nav-tab:nth-of-type(3),
-.installation-management-container ~ * .nav-tab:nth-of-type(3) {
+.installation-page .nav-tab.tab-performance,
+.installation-management-container ~ * .nav-tab.tab-performance {
     background: rgba(244, 67, 54, 0.15) !important;
     border: 1px solid rgba(244, 67, 54, 0.3) !important;
     color: rgba(255, 255, 255, 0.9) !important;
 }
 
-.installation-page .nav-tab:nth-of-type(3):hover,
-.installation-management-container ~ * .nav-tab:nth-of-type(3):hover {
+.installation-page .nav-tab.tab-performance:hover,
+.installation-management-container ~ * .nav-tab.tab-performance:hover {
     background: rgba(244, 67, 54, 0.25) !important;
     border-color: rgba(244, 67, 54, 0.5) !important;
     box-shadow: 0 5px 15px rgba(244, 67, 54, 0.2) !important;
 }
 
-.installation-page .nav-tab:nth-of-type(3).active,
-.installation-management-container ~ * .nav-tab:nth-of-type(3).active {
+.installation-page .nav-tab.tab-performance.active,
+.installation-management-container ~ * .nav-tab.tab-performance.active {
     background: linear-gradient(135deg, rgba(244, 67, 54, 0.35), rgba(211, 47, 47, 0.35)) !important;
     color: white !important;
     border-color: rgba(244, 67, 54, 0.6) !important;
@@ -1123,22 +874,22 @@
 }
 
 /* Settings tab - Blue (3rd tab after back button) */
-.installation-page .nav-tab:nth-of-type(4),
-.installation-management-container ~ * .nav-tab:nth-of-type(4) {
+.installation-page .nav-tab.tab-settings,
+.installation-management-container ~ * .nav-tab.tab-settings {
     background: rgba(33, 150, 243, 0.15) !important;
     border: 1px solid rgba(33, 150, 243, 0.3) !important;
     color: rgba(255, 255, 255, 0.9) !important;
 }
 
-.installation-page .nav-tab:nth-of-type(4):hover,
-.installation-management-container ~ * .nav-tab:nth-of-type(4):hover {
+.installation-page .nav-tab.tab-settings:hover,
+.installation-management-container ~ * .nav-tab.tab-settings:hover {
     background: rgba(33, 150, 243, 0.25) !important;
     border-color: rgba(33, 150, 243, 0.5) !important;
     box-shadow: 0 5px 15px rgba(33, 150, 243, 0.2) !important;
 }
 
-.installation-page .nav-tab:nth-of-type(4).active,
-.installation-management-container ~ * .nav-tab:nth-of-type(4).active {
+.installation-page .nav-tab.tab-settings.active,
+.installation-management-container ~ * .nav-tab.tab-settings.active {
     background: linear-gradient(135deg, rgba(33, 150, 243, 0.35), rgba(21, 101, 192, 0.35)) !important;
     color: white !important;
     border-color: rgba(33, 150, 243, 0.6) !important;
@@ -1244,22 +995,22 @@ body:has(.installation-management-container) {
 }
 
 /* Features tab - Green (1st tab after back button) */
-.installation-page .nav-tab:nth-of-type(2),
-.installation-management-container ~ * .nav-tab:nth-of-type(2) {
+.installation-page .nav-tab.tab-features,
+.installation-management-container ~ * .nav-tab.tab-features {
     background: rgba(76, 175, 80, 0.15) !important;
     border: 1px solid rgba(76, 175, 80, 0.3) !important;
     color: rgba(255, 255, 255, 0.9) !important;
 }
 
-.installation-page .nav-tab:nth-of-type(2):hover,
-.installation-management-container ~ * .nav-tab:nth-of-type(2):hover {
+.installation-page .nav-tab.tab-features:hover,
+.installation-management-container ~ * .nav-tab.tab-features:hover {
     background: rgba(76, 175, 80, 0.25) !important;
     border-color: rgba(76, 175, 80, 0.5) !important;
     box-shadow: 0 5px 15px rgba(76, 175, 80, 0.2) !important;
 }
 
-.installation-page .nav-tab:nth-of-type(2).active,
-.installation-management-container ~ * .nav-tab:nth-of-type(2).active {
+.installation-page .nav-tab.tab-features.active,
+.installation-management-container ~ * .nav-tab.tab-features.active {
     background: linear-gradient(135deg, rgba(76, 175, 80, 0.35), rgba(60, 150, 64, 0.35)) !important;
     color: white !important;
     border-color: rgba(76, 175, 80, 0.6) !important;
@@ -1267,22 +1018,22 @@ body:has(.installation-management-container) {
 }
 
 /* Performance tab - Red (2nd tab after back button) */
-.installation-page .nav-tab:nth-of-type(3),
-.installation-management-container ~ * .nav-tab:nth-of-type(3) {
+.installation-page .nav-tab.tab-performance,
+.installation-management-container ~ * .nav-tab.tab-performance {
     background: rgba(244, 67, 54, 0.15) !important;
     border: 1px solid rgba(244, 67, 54, 0.3) !important;
     color: rgba(255, 255, 255, 0.9) !important;
 }
 
-.installation-page .nav-tab:nth-of-type(3):hover,
-.installation-management-container ~ * .nav-tab:nth-of-type(3):hover {
+.installation-page .nav-tab.tab-performance:hover,
+.installation-management-container ~ * .nav-tab.tab-performance:hover {
     background: rgba(244, 67, 54, 0.25) !important;
     border-color: rgba(244, 67, 54, 0.5) !important;
     box-shadow: 0 5px 15px rgba(244, 67, 54, 0.2) !important;
 }
 
-.installation-page .nav-tab:nth-of-type(3).active,
-.installation-management-container ~ * .nav-tab:nth-of-type(3).active {
+.installation-page .nav-tab.tab-performance.active,
+.installation-management-container ~ * .nav-tab.tab-performance.active {
     background: linear-gradient(135deg, rgba(244, 67, 54, 0.35), rgba(211, 47, 47, 0.35)) !important;
     color: white !important;
     border-color: rgba(244, 67, 54, 0.6) !important;
@@ -1290,22 +1041,22 @@ body:has(.installation-management-container) {
 }
 
 /* Settings tab - Blue (3rd tab after back button) */
-.installation-page .nav-tab:nth-of-type(4),
-.installation-management-container ~ * .nav-tab:nth-of-type(4) {
+.installation-page .nav-tab.tab-settings,
+.installation-management-container ~ * .nav-tab.tab-settings {
     background: rgba(33, 150, 243, 0.15) !important;
     border: 1px solid rgba(33, 150, 243, 0.3) !important;
     color: rgba(255, 255, 255, 0.9) !important;
 }
 
-.installation-page .nav-tab:nth-of-type(4):hover,
-.installation-management-container ~ * .nav-tab:nth-of-type(4):hover {
+.installation-page .nav-tab.tab-settings:hover,
+.installation-management-container ~ * .nav-tab.tab-settings:hover {
     background: rgba(33, 150, 243, 0.25) !important;
     border-color: rgba(33, 150, 243, 0.5) !important;
     box-shadow: 0 5px 15px rgba(33, 150, 243, 0.2) !important;
 }
 
-.installation-page .nav-tab:nth-of-type(4).active,
-.installation-management-container ~ * .nav-tab:nth-of-type(4).active {
+.installation-page .nav-tab.tab-settings.active,
+.installation-management-container ~ * .nav-tab.tab-settings.active {
     background: linear-gradient(135deg, rgba(33, 150, 243, 0.35), rgba(21, 101, 192, 0.35)) !important;
     color: white !important;
     border-color: rgba(33, 150, 243, 0.6) !important;
@@ -1315,56 +1066,19 @@ body:has(.installation-management-container) {
 /* 7. POPUPS ABOVE HEADER/FOOTER */
 .modal-overlay,
 .wizard-overlay,
-.manifest-error-overlay,
 .update-warning-dialog {
     z-index: 2000 !important;
 }
 
 .modal-container,
-.installation-wizard,
-.manifest-error-container {
+.installation-wizard {
     z-index: 2001 !important;
 }
 
 /* Add this new rule for the manifest error specifically */
-.manifest-error-overlay {
-    position: fixed !important;
-    top: 0 !important;
-    left: 0 !important;
-    right: 0 !important;
-    bottom: 0 !important;
-    background-color: rgba(0, 0, 0, 0.7) !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    z-index: 9999 !important; /* Ensure it's above everything */
-}
+
 
 /* Update button - Golden/Orange */
-.installation-actions .update-button {
-    background: linear-gradient(135deg, #FF9800, #F57C00);
-    color: white;
-    border-color: rgba(255, 152, 0, 0.5);
-    box-shadow: 
-        0 8px 25px rgba(255, 152, 0, 0.4),
-        0 0 40px rgba(255, 152, 0, 0.3);
-    animation: update-glow 3s ease-in-out infinite alternate;
-}
-
-@keyframes update-glow {
-    0% {
-        box-shadow: 
-            0 8px 25px rgba(255, 152, 0, 0.4),
-            0 0 40px rgba(255, 152, 0, 0.3);
-        /* Remove any white glow */
-    }
-    100% {
-        box-shadow: 
-            0 12px 35px rgba(255, 152, 0, 0.6),
-            0 0 60px rgba(255, 152, 0, 0.5);
-        /* Keep it orange */
-    }
-}
 
 
 /* IMPROVED INSTALLATION TABS - Enhanced hover effects */
@@ -1431,7 +1145,7 @@ body:has(.installation-management-container) {
 }
 
 /* Features tab (Green) - Enhanced */
-.installation-page .nav-tab:nth-of-type(2) {
+.installation-page .nav-tab.tab-features {
     background: linear-gradient(135deg, 
         rgba(76, 175, 80, 0.12), 
         rgba(76, 175, 80, 0.08));
@@ -1440,7 +1154,7 @@ body:has(.installation-management-container) {
     position: relative;
 }
 
-.installation-page .nav-tab:nth-of-type(2):hover {
+.installation-page .nav-tab.tab-features:hover {
     background: linear-gradient(135deg, 
         rgba(76, 175, 80, 0.3), 
         rgba(76, 175, 80, 0.2));
@@ -1453,14 +1167,14 @@ body:has(.installation-management-container) {
         inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 
-.installation-page .nav-tab:nth-of-type(2)::after {
+.installation-page .nav-tab.tab-features::after {
     background: linear-gradient(90deg, 
         rgba(76, 175, 80, 0.8), 
         rgba(129, 199, 132, 1), 
         rgba(76, 175, 80, 0.8));
 }
 
-.installation-page .nav-tab:nth-of-type(2).active {
+.installation-page .nav-tab.tab-features.active {
     background: linear-gradient(135deg, 
         rgba(76, 175, 80, 0.4), 
         rgba(60, 150, 64, 0.4));
@@ -1473,7 +1187,7 @@ body:has(.installation-management-container) {
 }
 
 /* Performance tab (Red) - Enhanced */
-.installation-page .nav-tab:nth-of-type(3) {
+.installation-page .nav-tab.tab-performance {
     background: linear-gradient(135deg, 
         rgba(244, 67, 54, 0.12), 
         rgba(244, 67, 54, 0.08));
@@ -1481,7 +1195,7 @@ body:has(.installation-management-container) {
     color: rgba(255, 255, 255, 0.9);
 }
 
-.installation-page .nav-tab:nth-of-type(3):hover {
+.installation-page .nav-tab.tab-performance:hover {
     background: linear-gradient(135deg, 
         rgba(244, 67, 54, 0.3), 
         rgba(244, 67, 54, 0.2));
@@ -1494,14 +1208,14 @@ body:has(.installation-management-container) {
         inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 
-.installation-page .nav-tab:nth-of-type(3)::after {
+.installation-page .nav-tab.tab-performance::after {
     background: linear-gradient(90deg, 
         rgba(244, 67, 54, 0.8), 
         rgba(239, 83, 80, 1), 
         rgba(244, 67, 54, 0.8));
 }
 
-.installation-page .nav-tab:nth-of-type(3).active {
+.installation-page .nav-tab.tab-performance.active {
     background: linear-gradient(135deg, 
         rgba(244, 67, 54, 0.4), 
         rgba(211, 47, 47, 0.4));
@@ -1514,7 +1228,7 @@ body:has(.installation-management-container) {
 }
 
 /* Settings tab (Blue) - Enhanced */
-.installation-page .nav-tab:nth-of-type(4) {
+.installation-page .nav-tab.tab-settings {
     background: linear-gradient(135deg, 
         rgba(33, 150, 243, 0.12), 
         rgba(33, 150, 243, 0.08));
@@ -1522,7 +1236,7 @@ body:has(.installation-management-container) {
     color: rgba(255, 255, 255, 0.9);
 }
 
-.installation-page .nav-tab:nth-of-type(4):hover {
+.installation-page .nav-tab.tab-settings:hover {
     background: linear-gradient(135deg, 
         rgba(33, 150, 243, 0.3), 
         rgba(33, 150, 243, 0.2));
@@ -1535,14 +1249,14 @@ body:has(.installation-management-container) {
         inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 
-.installation-page .nav-tab:nth-of-type(4)::after {
+.installation-page .nav-tab.tab-settings::after {
     background: linear-gradient(90deg, 
         rgba(33, 150, 243, 0.8), 
         rgba(66, 165, 245, 1), 
         rgba(33, 150, 243, 0.8));
 }
 
-.installation-page .nav-tab:nth-of-type(4).active {
+.installation-page .nav-tab.tab-settings.active {
     background: linear-gradient(135deg, 
         rgba(33, 150, 243, 0.4), 
         rgba(21, 101, 192, 0.4));
@@ -1660,15 +1374,15 @@ body:has(.installation-management-container) {
 /* CLEAN INSTALLATION TAB FIXES - Remove all conflicting styles */
 
 /* Remove all the messy conflicting tab rules */
-.installation-page-content .nav-tab:nth-child(2),
-.installation-page-content .nav-tab:nth-child(3),
-.installation-page-content .nav-tab:nth-child(4),
-.installation-page-content .nav-tab:nth-child(2):hover,
-.installation-page-content .nav-tab:nth-child(3):hover,
-.installation-page-content .nav-tab:nth-child(4):hover,
-.installation-page-content .nav-tab:nth-child(2).active,
-.installation-page-content .nav-tab:nth-child(3).active,
-.installation-page-content .nav-tab:nth-child(4).active,
+.installation-page-content .nav-tab.tab-features,
+.installation-page-content .nav-tab.tab-performance,
+.installation-page-content .nav-tab.tab-settings,
+.installation-page-content .nav-tab.tab-features:hover,
+.installation-page-content .nav-tab.tab-performance:hover,
+.installation-page-content .nav-tab.tab-settings:hover,
+.installation-page-content .nav-tab.tab-features.active,
+.installation-page-content .nav-tab.tab-performance.active,
+.installation-page-content .nav-tab.tab-settings.active,
 .installation-page-content .header-center,
 .installation-page-content .nav-tab.back-tab {
     /* Reset all previous styles */
@@ -1718,33 +1432,10 @@ body:has(.installation-management-container) {
 }
 
 /* TAB GROUP CONTAINER - Proper sizing */
-.installation-page .header-center .tab-group,
-.installation-management-container .header-center .tab-group {
-    display: flex;
-    background: rgba(0, 0, 0, 0.4);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 14px;
-    padding: 6px;
-    gap: 2px;
-    backdrop-filter: blur(15px);
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
-    width: fit-content;
-    margin: 0 auto;
-}
+
 
 /* If no tab-group wrapper exists, create it with direct children */
-.installation-page .header-center:not(:has(.tab-group)),
-.installation-management-container .header-center:not(:has(.tab-group)) {
-    background: rgba(0, 0, 0, 0.4);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 14px;
-    padding: 6px;
-    gap: 2px;
-    backdrop-filter: blur(15px);
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
-    width: fit-content;
-    margin: 0 auto;
-}
+
 
 /* INSTALLATION TABS - Clean base styles */
 .installation-page .nav-tab:not(.back-tab),
@@ -1827,15 +1518,15 @@ body:has(.installation-management-container) {
 }
 
 /* FEATURES TAB - Green */
-.installation-page .nav-tab:nth-of-type(2),
-.installation-management-container .nav-tab:nth-of-type(2) {
+.installation-page .nav-tab.tab-features,
+.installation-management-container .nav-tab.tab-features {
     background: linear-gradient(135deg, rgba(76, 175, 80, 0.12), rgba(76, 175, 80, 0.08)) !important;
     border-color: rgba(76, 175, 80, 0.25) !important;
     color: rgba(255, 255, 255, 0.9) !important;
 }
 
-.installation-page .nav-tab:nth-of-type(2):hover,
-.installation-management-container .nav-tab:nth-of-type(2):hover {
+.installation-page .nav-tab.tab-features:hover,
+.installation-management-container .nav-tab.tab-features:hover {
     background: linear-gradient(135deg, rgba(76, 175, 80, 0.3), rgba(76, 175, 80, 0.2)) !important;
     border-color: rgba(76, 175, 80, 0.6) !important;
     text-shadow: 0 0 10px rgba(76, 175, 80, 0.5) !important;
@@ -1845,13 +1536,13 @@ body:has(.installation-management-container) {
         inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
 }
 
-.installation-page .nav-tab:nth-of-type(2)::after,
-.installation-management-container .nav-tab:nth-of-type(2)::after {
+.installation-page .nav-tab.tab-features::after,
+.installation-management-container .nav-tab.tab-features::after {
     background: linear-gradient(90deg, rgba(76, 175, 80, 0.8), rgba(129, 199, 132, 1), rgba(76, 175, 80, 0.8)) !important;
 }
 
-.installation-page .nav-tab:nth-of-type(2).active,
-.installation-management-container .nav-tab:nth-of-type(2).active {
+.installation-page .nav-tab.tab-features.active,
+.installation-management-container .nav-tab.tab-features.active {
     background: linear-gradient(135deg, rgba(76, 175, 80, 0.4), rgba(60, 150, 64, 0.4)) !important;
     color: white !important;
     border-color: rgba(76, 175, 80, 0.8) !important;
@@ -1860,15 +1551,15 @@ body:has(.installation-management-container) {
 }
 
 /* PERFORMANCE TAB - Red */
-.installation-page .nav-tab:nth-of-type(3),
-.installation-management-container .nav-tab:nth-of-type(3) {
+.installation-page .nav-tab.tab-performance,
+.installation-management-container .nav-tab.tab-performance {
     background: linear-gradient(135deg, rgba(244, 67, 54, 0.12), rgba(244, 67, 54, 0.08)) !important;
     border-color: rgba(244, 67, 54, 0.25) !important;
     color: rgba(255, 255, 255, 0.9) !important;
 }
 
-.installation-page .nav-tab:nth-of-type(3):hover,
-.installation-management-container .nav-tab:nth-of-type(3):hover {
+.installation-page .nav-tab.tab-performance:hover,
+.installation-management-container .nav-tab.tab-performance:hover {
     background: linear-gradient(135deg, rgba(244, 67, 54, 0.3), rgba(244, 67, 54, 0.2)) !important;
     border-color: rgba(244, 67, 54, 0.6) !important;
     text-shadow: 0 0 10px rgba(244, 67, 54, 0.5) !important;
@@ -1878,13 +1569,13 @@ body:has(.installation-management-container) {
         inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
 }
 
-.installation-page .nav-tab:nth-of-type(3)::after,
-.installation-management-container .nav-tab:nth-of-type(3)::after {
+.installation-page .nav-tab.tab-performance::after,
+.installation-management-container .nav-tab.tab-performance::after {
     background: linear-gradient(90deg, rgba(244, 67, 54, 0.8), rgba(239, 83, 80, 1), rgba(244, 67, 54, 0.8)) !important;
 }
 
-.installation-page .nav-tab:nth-of-type(3).active,
-.installation-management-container .nav-tab:nth-of-type(3).active {
+.installation-page .nav-tab.tab-performance.active,
+.installation-management-container .nav-tab.tab-performance.active {
     background: linear-gradient(135deg, rgba(244, 67, 54, 0.4), rgba(211, 47, 47, 0.4)) !important;
     color: white !important;
     border-color: rgba(244, 67, 54, 0.8) !important;
@@ -1893,15 +1584,15 @@ body:has(.installation-management-container) {
 }
 
 /* SETTINGS TAB - Blue */
-.installation-page .nav-tab:nth-of-type(4),
-.installation-management-container .nav-tab:nth-of-type(4) {
+.installation-page .nav-tab.tab-settings,
+.installation-management-container .nav-tab.tab-settings {
     background: linear-gradient(135deg, rgba(33, 150, 243, 0.12), rgba(33, 150, 243, 0.08)) !important;
     border-color: rgba(33, 150, 243, 0.25) !important;
     color: rgba(255, 255, 255, 0.9) !important;
 }
 
-.installation-page .nav-tab:nth-of-type(4):hover,
-.installation-management-container .nav-tab:nth-of-type(4):hover {
+.installation-page .nav-tab.tab-settings:hover,
+.installation-management-container .nav-tab.tab-settings:hover {
     background: linear-gradient(135deg, rgba(33, 150, 243, 0.3), rgba(33, 150, 243, 0.2)) !important;
     border-color: rgba(33, 150, 243, 0.6) !important;
     text-shadow: 0 0 10px rgba(33, 150, 243, 0.5) !important;
@@ -1911,13 +1602,13 @@ body:has(.installation-management-container) {
         inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
 }
 
-.installation-page .nav-tab:nth-of-type(4)::after,
-.installation-management-container .nav-tab:nth-of-type(4)::after {
+.installation-page .nav-tab.tab-settings::after,
+.installation-management-container .nav-tab.tab-settings::after {
     background: linear-gradient(90deg, rgba(33, 150, 243, 0.8), rgba(66, 165, 245, 1), rgba(33, 150, 243, 0.8)) !important;
 }
 
-.installation-page .nav-tab:nth-of-type(4).active,
-.installation-management-container .nav-tab:nth-of-type(4).active {
+.installation-page .nav-tab.tab-settings.active,
+.installation-management-container .nav-tab.tab-settings.active {
     background: linear-gradient(135deg, rgba(33, 150, 243, 0.4), rgba(21, 101, 192, 0.4)) !important;
     color: white !important;
     border-color: rgba(33, 150, 243, 0.8) !important;
@@ -1943,10 +1634,6 @@ body:has(.installation-management-container) {
 .installation-management-container .nav-tab.active {
     animation: tabActivePulse 3s ease-in-out infinite !important;
 }
-
-
-
-
 
 
 /* INSTALLATION TABS - Complete Fix */
@@ -2130,26 +1817,26 @@ body:has(.installation-management-container) {
 }
 
 /* 8. FEATURES TAB - GREEN */
-.installation-page .nav-tab:nth-of-type(2),
-.installation-page-content .nav-tab:nth-of-type(2),
-.installation-management-container .nav-tab:nth-of-type(2) {
+.installation-page .nav-tab.tab-features,
+.installation-page-content .nav-tab.tab-features,
+.installation-management-container .nav-tab.tab-features {
     background: linear-gradient(135deg, rgba(76, 175, 80, 0.1), rgba(76, 175, 80, 0.05)) !important;
     border-color: rgba(76, 175, 80, 0.2) !important;
     color: rgba(255, 255, 255, 0.9) !important;
 }
 
-.installation-page .nav-tab:nth-of-type(2):hover,
-.installation-page-content .nav-tab:nth-of-type(2):hover,
-.installation-management-container .nav-tab:nth-of-type(2):hover {
+.installation-page .nav-tab.tab-features:hover,
+.installation-page-content .nav-tab.tab-features:hover,
+.installation-management-container .nav-tab.tab-features:hover {
     background: linear-gradient(135deg, rgba(76, 175, 80, 0.25), rgba(76, 175, 80, 0.15)) !important;
     border-color: rgba(76, 175, 80, 0.5) !important;
     box-shadow: 0 4px 12px rgba(76, 175, 80, 0.2) !important;
     text-shadow: 0 0 8px rgba(76, 175, 80, 0.4) !important;
 }
 
-.installation-page .nav-tab:nth-of-type(2).active,
-.installation-page-content .nav-tab:nth-of-type(2).active,
-.installation-management-container .nav-tab:nth-of-type(2).active {
+.installation-page .nav-tab.tab-features.active,
+.installation-page-content .nav-tab.tab-features.active,
+.installation-management-container .nav-tab.tab-features.active {
     background: linear-gradient(135deg, rgba(76, 175, 80, 0.3), rgba(60, 150, 64, 0.3)) !important;
     border-color: rgba(76, 175, 80, 0.7) !important;
     color: white !important;
@@ -2157,26 +1844,26 @@ body:has(.installation-management-container) {
 }
 
 /* 9. PERFORMANCE TAB - RED */
-.installation-page .nav-tab:nth-of-type(3),
-.installation-page-content .nav-tab:nth-of-type(3),
-.installation-management-container .nav-tab:nth-of-type(3) {
+.installation-page .nav-tab.tab-performance,
+.installation-page-content .nav-tab.tab-performance,
+.installation-management-container .nav-tab.tab-performance {
     background: linear-gradient(135deg, rgba(244, 67, 54, 0.1), rgba(244, 67, 54, 0.05)) !important;
     border-color: rgba(244, 67, 54, 0.2) !important;
     color: rgba(255, 255, 255, 0.9) !important;
 }
 
-.installation-page .nav-tab:nth-of-type(3):hover,
-.installation-page-content .nav-tab:nth-of-type(3):hover,
-.installation-management-container .nav-tab:nth-of-type(3):hover {
+.installation-page .nav-tab.tab-performance:hover,
+.installation-page-content .nav-tab.tab-performance:hover,
+.installation-management-container .nav-tab.tab-performance:hover {
     background: linear-gradient(135deg, rgba(244, 67, 54, 0.25), rgba(244, 67, 54, 0.15)) !important;
     border-color: rgba(244, 67, 54, 0.5) !important;
     box-shadow: 0 4px 12px rgba(244, 67, 54, 0.2) !important;
     text-shadow: 0 0 8px rgba(244, 67, 54, 0.4) !important;
 }
 
-.installation-page .nav-tab:nth-of-type(3).active,
-.installation-page-content .nav-tab:nth-of-type(3).active,
-.installation-management-container .nav-tab:nth-of-type(3).active {
+.installation-page .nav-tab.tab-performance.active,
+.installation-page-content .nav-tab.tab-performance.active,
+.installation-management-container .nav-tab.tab-performance.active {
     background: linear-gradient(135deg, rgba(244, 67, 54, 0.3), rgba(211, 47, 47, 0.3)) !important;
     border-color: rgba(244, 67, 54, 0.7) !important;
     color: white !important;
@@ -2184,30 +1871,56 @@ body:has(.installation-management-container) {
 }
 
 /* 10. SETTINGS TAB - BLUE */
-.installation-page .nav-tab:nth-of-type(4),
-.installation-page-content .nav-tab:nth-of-type(4),
-.installation-management-container .nav-tab:nth-of-type(4) {
+.installation-page .nav-tab.tab-settings,
+.installation-page-content .nav-tab.tab-settings,
+.installation-management-container .nav-tab.tab-settings {
     background: linear-gradient(135deg, rgba(33, 150, 243, 0.1), rgba(33, 150, 243, 0.05)) !important;
     border-color: rgba(33, 150, 243, 0.2) !important;
     color: rgba(255, 255, 255, 0.9) !important;
 }
 
-.installation-page .nav-tab:nth-of-type(4):hover,
-.installation-page-content .nav-tab:nth-of-type(4):hover,
-.installation-management-container .nav-tab:nth-of-type(4):hover {
+.installation-page .nav-tab.tab-settings:hover,
+.installation-page-content .nav-tab.tab-settings:hover,
+.installation-management-container .nav-tab.tab-settings:hover {
     background: linear-gradient(135deg, rgba(33, 150, 243, 0.25), rgba(33, 150, 243, 0.15)) !important;
     border-color: rgba(33, 150, 243, 0.5) !important;
     box-shadow: 0 4px 12px rgba(33, 150, 243, 0.2) !important;
     text-shadow: 0 0 8px rgba(33, 150, 243, 0.4) !important;
 }
 
-.installation-page .nav-tab:nth-of-type(4).active,
-.installation-page-content .nav-tab:nth-of-type(4).active,
-.installation-management-container .nav-tab:nth-of-type(4).active {
+.installation-page .nav-tab.tab-settings.active,
+.installation-page-content .nav-tab.tab-settings.active,
+.installation-management-container .nav-tab.tab-settings.active {
     background: linear-gradient(135deg, rgba(33, 150, 243, 0.3), rgba(21, 101, 192, 0.3)) !important;
     border-color: rgba(33, 150, 243, 0.7) !important;
     color: white !important;
     box-shadow: 0 0 15px rgba(33, 150, 243, 0.4) !important;
+}
+
+.installation-page .nav-tab.tab-browse,
+.installation-page-content .nav-tab.tab-browse,
+.installation-management-container .nav-tab.tab-browse {
+    background: linear-gradient(135deg, rgba(255, 179, 0, 0.1), rgba(255, 179, 0, 0.05)) !important;
+    border-color: rgba(255, 179, 0, 0.2) !important;
+    color: rgba(255, 255, 255, 0.9) !important;
+}
+
+.installation-page .nav-tab.tab-browse:hover,
+.installation-page-content .nav-tab.tab-browse:hover,
+.installation-management-container .nav-tab.tab-browse:hover {
+    background: linear-gradient(135deg, rgba(255, 179, 0, 0.25), rgba(255, 179, 0, 0.15)) !important;
+    border-color: rgba(255, 179, 0, 0.5) !important;
+    box-shadow: 0 4px 12px rgba(255, 179, 0, 0.2) !important;
+    text-shadow: 0 0 8px rgba(255, 179, 0, 0.4) !important;
+}
+
+.installation-page .nav-tab.tab-browse.active,
+.installation-page-content .nav-tab.tab-browse.active,
+.installation-management-container .nav-tab.tab-browse.active {
+    background: linear-gradient(135deg, rgba(255, 179, 0, 0.3), rgba(255, 143, 0, 0.3)) !important;
+    border-color: rgba(255, 179, 0, 0.7) !important;
+    color: white !important;
+    box-shadow: 0 0 15px rgba(255, 179, 0, 0.4) !important;
 }
 
 /* 11. ACTIVE TAB PULSE */
@@ -2223,8 +1936,6 @@ body:has(.installation-management-container) {
 }
 
 /* 12. UPDATE BUTTON - ORANGE GLOW FIX */
-.update-button,
-.installation-actions .update-button,
 .footer-action-button.update {
     background: linear-gradient(135deg, #FF9800, #F57C00) !important;
     color: white !important;
@@ -2248,8 +1959,6 @@ body:has(.installation-management-container) {
     }
 }
 
-.update-button:hover,
-.installation-actions .update-button:hover,
 .footer-action-button.update:hover {
     background: linear-gradient(135deg, #FFB74D, #FF9800) !important;
     transform: translateY(-5px) scale(1.05) !important;
@@ -2261,11 +1970,7 @@ body:has(.installation-management-container) {
 }
 
 /* Override any conflicting white glow */
-.update-button,
-.installation-actions .update-button,
 .footer-action-button.update,
-.update-button:hover,
-.installation-actions .update-button:hover,
 .footer-action-button.update:hover {
     /* Remove any white glow effects */
     filter: none !important;
@@ -2326,9 +2031,49 @@ body:has(.installation-management-container) {
 }
 
 /* Remove any other problematic shine/swoosh effects */
-.action-button::before,
-.category-toggle-all::before,
-.launch-button::before,
-.main-play-button::before {
+.category-toggle-all::before {
     display: none !important;
+}
+
+/* Installation page header: back + logo left, tabs centred, title right */
+.installation-page .modern-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+
+.installation-page .header-center {
+    padding: 0 !important;
+    margin: 0 24px !important;
+}
+
+.installation-page .header-left .nav-tab.back-tab {
+    position: static !important;
+    transform: none !important;
+}
+
+.installation-page .header-left .nav-tab.back-tab:hover {
+    transform: translateX(-2px) !important;
+}
+
+.installation-page .header-right {
+    justify-self: end;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.installation-page .header-right .header-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Tab group background follows the number of tabs */
+.installation-page .header-center::after {
+    width: calc(100% + 12px) !important;
+}
+
+/* Headers: tabs centred on the page */
+.modern-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
 }
