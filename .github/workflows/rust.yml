@@ -16,16 +16,22 @@ jobs:
         include:
           - os: ubuntu-22.04
             target: x86_64-unknown-linux-gnu
-            artifact_name: wynncraft_overhaul_installer
+            binary: wynncraft-overhaul-installer
           - os: windows-2022
             target: x86_64-pc-windows-msvc
-            artifact_name: wynncraft_overhaul_installer.exe
+            binary: wynncraft-overhaul-installer.exe
           - os: macos-14
             target: x86_64-apple-darwin
-            artifact_name: wynncraft_overhaul_installer
+            binary: wynncraft-overhaul-installer
           - os: macos-14
             target: aarch64-apple-darwin
-            artifact_name: wynncraft_overhaul_installer
+            binary: wynncraft-overhaul-installer
+          # Tester installer: reads universal-test.json instead of universal.json
+          - os: windows-2022
+            target: x86_64-pc-windows-msvc
+            binary: wynncraft-overhaul-installer.exe
+            features: tester
+            suffix: -tester
 
     runs-on: ${{ matrix.os }}
 
@@ -40,7 +46,7 @@ jobs:
     - name: Setup Rust cache
       uses: Swatinem/rust-cache@v2
       with:
-        key: ${{ matrix.target }}
+        key: ${{ matrix.target }}${{ matrix.suffix }}
 
     - name: Install Linux dependencies
       if: matrix.os == 'ubuntu-22.04'
@@ -49,64 +55,11 @@ jobs:
         sudo apt-get install -y gcc pkg-config libglib2.0-dev libgtk-3-dev libssl-dev libjavascriptcoregtk-4.1-dev libsoup-3.0-dev libwebkit2gtk-4.1-dev libxdo-dev
 
     - name: Build
-      run: cargo build --verbose --release --target ${{ matrix.target }}
-
-    - name: List build artifacts (debug)
-      run: |
-        echo "Contents of target/${{ matrix.target }}/release/:"
-        ls -la target/${{ matrix.target }}/release/
-      shell: bash
-
-    - name: Find and prepare binary
-      id: find_binary
-      run: |
-        BINARY_PATH="target/${{ matrix.target }}/release/${{ matrix.artifact_name }}"
-        echo "Expected binary path: $BINARY_PATH"
-        
-        if [ -f "$BINARY_PATH" ]; then
-          echo "Binary found at expected location"
-          echo "binary_path=$BINARY_PATH" >> $GITHUB_OUTPUT
-          echo "binary_name=${{ matrix.artifact_name }}" >> $GITHUB_OUTPUT
-        else
-          echo "Binary not found at expected location, searching..."
-          # Fallback: find any executable in the release directory
-          if [ "${{ matrix.os }}" == *"windows"* ]; then
-            BINARY=$(find target/${{ matrix.target }}/release/ -name "*.exe" -type f 2>/dev/null | head -1)
-          else
-            # For Unix-like systems (Linux and macOS), find files and check if they're executable
-            RELEASE_DIR="target/${{ matrix.target }}/release"
-            BINARY=""
-            for file in "$RELEASE_DIR"/*; do
-              if [ -f "$file" ] && [ -x "$file" ]; then
-                # Skip known non-binary files
-                case "$(basename "$file")" in
-                  *.d|*.rlib|*.so|*.dylib|build_script_*|deps) continue ;;
-                  *) BINARY="$file"; break ;;
-                esac
-              fi
-            done
-          fi
-          
-          if [ -n "$BINARY" ] && [ -f "$BINARY" ]; then
-            echo "Found binary: $BINARY"
-            BINARY_NAME=$(basename "$BINARY")
-            echo "binary_path=$BINARY" >> $GITHUB_OUTPUT
-            echo "binary_name=$BINARY_NAME" >> $GITHUB_OUTPUT
-          else
-            echo "No binary found! Contents of release directory:"
-            ls -la target/${{ matrix.target }}/release/ || echo "Release directory not found"
-            exit 1
-          fi
-        fi
-      shell: bash
-
-    - name: Strip debug info (Linux)
-      if: matrix.os == 'ubuntu-22.04'
-      run: strip "${{ steps.find_binary.outputs.binary_path }}"
+      run: cargo build --verbose --release --target ${{ matrix.target }} ${{ matrix.features && format('--features {0}', matrix.features) || '' }}
 
     - name: Upload build artifacts
       uses: actions/upload-artifact@v4
       with:
-        name: ${{ matrix.os }}-${{ matrix.target }}
-        path: ${{ steps.find_binary.outputs.binary_path }}
+        name: ${{ matrix.os }}-${{ matrix.target }}${{ matrix.suffix }}
+        path: target/${{ matrix.target }}/release/${{ matrix.binary }}
         if-no-files-found: error
