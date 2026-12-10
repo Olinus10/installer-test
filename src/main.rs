@@ -47,6 +47,7 @@ mod changelog;
 mod installation;
 mod preset;
 mod universal;
+mod modrinth;
 mod backup;
 
 // Update your re-exports
@@ -1120,25 +1121,24 @@ fn get_minecraft_folder() -> PathBuf {
     }
 }
 
-fn get_modpack_root(launcher: &Launcher, uuid: &str) -> PathBuf {
+/// Game folder (mods, config, ...) of an installation, without creating it.
+fn modpack_root_path(launcher: &Launcher, uuid: &str) -> PathBuf {
     match launcher {
-        Launcher::Vanilla(root) => {
-            // Use the installations directory structure
-            let root = root.join(Path::new(&format!("{}/installations/{}", APP_DIR, uuid)));
-            fs::create_dir_all(&root).expect("Failed to create modpack folder");
-            root
-        }
-        Launcher::MultiMC(root) => {
-            let root = root.join(Path::new(&format!("instances/{}/.minecraft", uuid)));
-            fs::create_dir_all(&root).expect("Failed to create modpack folder");
-            root
-        }
-        Launcher::Folder(root) => {
-            fs::create_dir_all(root).expect("Failed to create modpack folder");
-            root.clone()
-        }
+        Launcher::Vanilla(root) => root.join(Path::new(&format!("{}/installations/{}", APP_DIR, uuid))),
+        Launcher::MultiMC(root) => root.join(Path::new(&format!("instances/{}/.minecraft", uuid))),
+        Launcher::Folder(root) => root.clone(),
     }
 }
+
+fn get_modpack_root(launcher: &Launcher, uuid: &str) -> PathBuf {
+    let root = modpack_root_path(launcher, uuid);
+    fs::create_dir_all(&root).expect("Failed to create modpack folder");
+    root
+}
+
+/// Marker the installer writes into custom install folders it creates. A custom
+/// folder is only deleted with its installation if it holds the matching marker.
+const FOLDER_MARKER: &str = ".wynncraft-overhaul-installation";
 
 fn image_to_base64(img: &DynamicImage) -> String {
     let mut image_data: Vec<u8> = Vec::new();
