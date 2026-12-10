@@ -1,6 +1,4 @@
 use dioxus::prelude::*;
-use tokio::time::sleep;
-use std::time::Duration;
 use log::{debug, error};
 
 // Helper function to get system memory
@@ -80,7 +78,7 @@ pub fn PerformanceTab(
     let mut detected_memory = use_signal(|| None::<i32>);
     
     // State for showing success message
-    let mut show_apply_success = use_signal(|| false);
+    let show_apply_success = use_signal(|| false);
     
     // State for recommended memory
     let mut recommended_memory = use_signal(|| 4096); // Default 4GB recommendation
@@ -121,7 +119,7 @@ pub fn PerformanceTab(
     let step = 512; // 512MB steps
     
     // Store original value for comparison to detect changes
-    let mut original_memory = use_signal(|| *memory_allocation.read());
+    let original_memory = use_signal(|| *memory_allocation.read());
     
     // Update original memory when component first loads
     use_effect({
@@ -224,14 +222,7 @@ let apply_memory = {
         _ => None
     };
     
-    // Create memory markers
-    let markers = vec![
-    ("1 GB", 1024),
-    ("8 GB", 8192),
-    ];
 
-    
-    
     rsx! {
         div { class: "performance-tab",
             h2 { "Performance Settings" }
