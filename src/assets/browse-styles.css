@@ -175,3 +175,101 @@
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+
+.browse-result-link {
+    cursor: pointer;
+}
+
+.browse-result-link:hover {
+    color: rgb(255, 179, 0);
+    text-decoration: underline;
+}
+
+/* Feature cards: same layout as Browse results (icon, title + author, details, toggle) */
+.feature-card {
+    display: flex !important;
+    align-items: center;
+    gap: 14px;
+}
+
+.feature-card > .feature-toggle-button {
+    flex-shrink: 0;
+    align-self: center;
+    min-width: 80px;
+    margin: 0;
+    padding: 6px 14px;
+    font-size: 0.85rem;
+    text-align: center;
+}
+
+.feature-icon {
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    object-fit: cover;
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.feature-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.feature-title-row {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.feature-title-row .feature-card-title {
+    margin: 0;
+}
+
+.feature-title-row .feature-card-title::after {
+    display: none;
+}
+
+.feature-link {
+    cursor: pointer;
+}
+
+.feature-link:hover {
+    color: rgb(255, 179, 0);
+    text-decoration: underline;
+}
+
+.feature-title-row .feature-authors,
+.feature-meta .feature-dependencies {
+    margin: 0;
+    padding: 0;
+    background: none;
+    border: none;
+    font-size: 0.85rem;
+    color: rgba(255, 255, 255, 0.55);
+}
+
+.feature-title-row .author-link {
+    cursor: pointer;
+}
+
+.feature-title-row .author-link:hover {
+    text-decoration: underline;
+}
+
+.feature-info .feature-card-description {
+    margin: 4px 0 0;
+}
+
+.feature-meta {
+    display: flex;
+    gap: 14px;
+    margin-top: 4px;
+    font-size: 0.8rem;
+    color: rgba(255, 255, 255, 0.55);
+}
+
+.feature-title-row .feature-card-title {
+    width: auto;
+    flex: none;
+}
