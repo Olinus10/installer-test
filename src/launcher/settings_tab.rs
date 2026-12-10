@@ -2,7 +2,7 @@ use dioxus::prelude::*;
 use crate::installation::Installation;
 use crate::backup::{BackupConfig, BackupType, BackupMetadata, BackupProgress};
 use log::{debug, error, warn}; // Only import from log, remove the duplicate
- 
+
 #[component]
 pub fn SettingsTab(
     installation: Installation,
@@ -24,7 +24,7 @@ pub fn SettingsTab(
         }
     }
 }
- 
+
 #[component]
 fn GeneralSettingsSection(
     installation: Installation,
@@ -33,7 +33,7 @@ fn GeneralSettingsSection(
     onupdate: EventHandler<Installation>,
 ) -> Element {
     // Clone everything we need to use across closures
-    let installation_path_display = installation.installation_path.display().to_string();
+    let installation_path_display = installation.game_dir().display().to_string();
     let installation_name = installation.name.clone();
     let installation_id_for_delete = installation_id.clone();
     let installation_id_for_cache = installation_id.clone();
@@ -92,7 +92,7 @@ fn GeneralSettingsSection(
     });
     
     // Open folder function
-    let installation_path_for_folder = installation.installation_path.clone();
+    let installation_path_for_folder = installation.game_dir();
     let open_folder = move |_| {
         let path = installation_path_for_folder.clone();
         
@@ -656,7 +656,7 @@ rsx! {
                         debug!("Reset cache clicked for installation: {}", installation_id_for_cache);
                         is_operating.set(true);
                         
-                        let installation_path_for_cache = installation.installation_path.clone();
+                        let installation_path_for_cache = installation.game_dir();
                         let mut operation_error_clone = operation_error.clone();
                         let mut is_operating_clone = is_operating.clone();
                         let installation_clone_for_async = installation.clone();
@@ -1006,7 +1006,7 @@ rsx! {
     }
 }
 }
- 
+
 // Keep the existing BackupConfigDialog component
 #[component]
 fn BackupConfigDialog(
@@ -1307,18 +1307,18 @@ fn BackupConfigDialog(
         }
     }
 }
- 
+
 // FIXED: Add the missing helper functions to settings_tab.rs
 fn is_critical_folder(name: &str) -> bool {
     // Critical folders that are essential for mod functionality
     matches!(name, "wynntils" | "config" | "mods")
 }
- 
+
 fn is_world_data_folder(name: &str) -> bool {
     // Folders that contain world-specific data
     matches!(name, ".bobby" | "Distant_Horizons_server_data")
 }
- 
+
 fn get_folder_icon(name: &str) -> &'static str {
     match name {
         "wynntils" => "🎯",
@@ -1329,7 +1329,7 @@ fn get_folder_icon(name: &str) -> &'static str {
         _ => "📁",
     }
 }
- 
+
 fn get_folder_description(name: &str) -> &'static str {
     match name {
         "wynntils" => "Wynntils mod settings and data",
@@ -1340,7 +1340,7 @@ fn get_folder_description(name: &str) -> &'static str {
         _ => "Custom folder",
     }
 }
- 
+
 fn get_folder_selection_class(name: &str, is_selected: bool) -> String {
     let base = if is_critical_folder(name) {
         "folder-selection-item critical"
@@ -1356,7 +1356,7 @@ fn get_folder_selection_class(name: &str, is_selected: bool) -> String {
         base.to_string()
     }
 }
- 
+
 // New compact restore confirmation dialog
 #[component]
 fn RestoreConfirmDialog(
@@ -1487,4 +1487,3 @@ fn RestoreConfirmDialog(
         }
     }
 }
- 
