@@ -1,0 +1,63 @@
+/* Pixel-art style: square corners everywhere, and a one-step notched corner on
+   buttons, inputs, cards and boxes. Loaded last so it overrides rounded corners.
+   Not applied to headers/containers that hold drop-down menus (a clip-path
+   would cut the menus off). Change --pixel-notch to make the notch bigger. */
+
+:root {
+    --pixel-notch: 3px;
+}
+
+/* :not(#pixel) adds id-level specificity so this beats every rounded-corner
+   rule in the other stylesheets, including ones marked !important */
+*:not(#pixel),
+*:not(#pixel)::before,
+*:not(#pixel)::after {
+    border-radius: 0 !important;
+}
+
+button,
+select,
+textarea,
+input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),
+.nav-tab,
+.feature-toggle-button,
+.suggestion-chip,
+.category-count,
+.trending-badge,
+.update-badge,
+.preset-features-count,
+.dropdown-content,
+.feature-filter-container,
+.feature-card,
+.feature-category,
+.preset-card,
+.installation-card,
+.browse-result,
+.browse-added,
+.browse-notice,
+.location-option,
+.location-warning,
+.error-notification,
+.success-notification,
+.warning-message,
+.warning-note,
+.reset-cache-warning,
+.no-search-results,
+.settings-section,
+.performance-section,
+.advanced-option,
+.backup-expanded-section,
+.backup-item-mini,
+.minecraft-info,
+.changelog-entry,
+.stats-container,
+.safety-info,
+.installation-wizard,
+.modal-container {
+    clip-path: polygon(
+        0 var(--pixel-notch), var(--pixel-notch) var(--pixel-notch), var(--pixel-notch) 0,
+        calc(100% - var(--pixel-notch)) 0, calc(100% - var(--pixel-notch)) var(--pixel-notch), 100% var(--pixel-notch),
+        100% calc(100% - var(--pixel-notch)), calc(100% - var(--pixel-notch)) calc(100% - var(--pixel-notch)), calc(100% - var(--pixel-notch)) 100%,
+        var(--pixel-notch) 100%, var(--pixel-notch) calc(100% - var(--pixel-notch)), 0 calc(100% - var(--pixel-notch))
+    );
+}
