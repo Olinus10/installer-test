@@ -1,22 +1,16 @@
 use serde::{Deserialize, Serialize};
 use std::fs;
-use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use log::{debug, error, info, warn};
 use chrono::{DateTime, Utc};
-use std::collections::HashMap;
-use uuid::Uuid;
-use std::sync::Arc;
-use std::sync::Mutex;
 
-use crate::{CachedHttpClient, launcher};
+use crate::CachedHttpClient;
 use crate::preset::Preset;
-use crate::Launcher;
 // FIXED: Combine all backup imports into one line
 use crate::backup::{
     BackupProgress, BackupConfig, BackupType, BackupMetadata, BackupItem,
     FileSystemItem, count_files_recursive, calculate_directory_size, 
-    create_zip_archive, format_bytes
+    create_zip_archive
 };
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone)]
@@ -28,33 +22,7 @@ pub struct InstallationsIndex {
 
 pub fn get_installations_dir() -> PathBuf {
     let app_data = crate::get_app_data();
-    app_data.join(".WC_OVHL/installations")
-}
-
-pub struct ProgressTracker {
-    current: Arc<Mutex<i32>>,
-    total: Arc<Mutex<i32>>,
-}
-
-impl ProgressTracker {
-    pub fn new() -> Self {
-        Self {
-            current: Arc::new(Mutex::new(0)),
-            total: Arc::new(Mutex::new(0)),
-        }
-    }
-    
-    pub fn set_total(&self, total: i32) {
-        *self.total.lock().unwrap() = total;
-    }
-    
-    pub fn increment(&self) {
-        *self.current.lock().unwrap() += 1;
-    }
-    
-    pub fn get_progress(&self) -> (i32, i32) {
-        (*self.current.lock().unwrap(), *self.total.lock().unwrap())
-    }
+    app_data.join(crate::APP_DIR).join("installations")
 }
 
 // Function to load all installations
@@ -134,10 +102,6 @@ pub struct Installation {
     // Launcher and versioning information
     pub launcher_type: String,    // "vanilla", "multimc", etc.
     pub universal_version: String, // Which version of the universal modpack this uses
-    
-    // Last launch info for statistics
-    pub last_launch: Option<DateTime<Utc>>,
-    pub total_launches: u32,
 }
 
 impl Installation {
@@ -182,8 +146,6 @@ impl Installation {
             update_available: false,
             launcher_type,
             universal_version,
-            last_launch: None,
-            total_launches: 0,
             preset_update_available: false,
             base_preset_id: Some(preset.id.clone()),
             base_preset_version: preset.preset_version.clone(),
@@ -233,8 +195,6 @@ impl Installation {
             update_available: false,
             launcher_type,
             universal_version,
-            last_launch: None,
-            total_launches: 0,
             preset_update_available: false,
             base_preset_id: None,
             base_preset_version: None,
@@ -1321,7 +1281,6 @@ let metadata = BackupMetadata {
             enabled_features: self.enabled_features.clone(),
             launcher: Some(launcher),
             local_manifest: None,
-            changelog: None,
         };
 
         // Install or update based on current state
@@ -1429,16 +1388,6 @@ let metadata = BackupMetadata {
         Ok(())
     }
     
-    // Update the play method to increment launch count
-    pub fn record_launch(&mut self) -> Result<(), String> {
-        self.last_launch = Some(chrono::Utc::now());
-        self.total_launches += 1;
-        self.last_used = chrono::Utc::now();
-        
-        // Save the updated installation data
-        self.save()
-    }
-    
     // Update the installation after successful install/update
     pub async fn complete_installation(&mut self, http_client: &CachedHttpClient) -> Result<(), String> {
         // Load latest manifest to get current version
@@ -1480,7 +1429,6 @@ let metadata = BackupMetadata {
         
         // Store previous state for comparison
         let previous_features = self.enabled_features.clone();
-        let previous_preset = self.base_preset_id.clone();
         
         // Apply the preset
         self.base_preset_id = Some(preset.id.clone());
@@ -2062,26 +2010,6 @@ let metadata = BackupMetadata {
             Err("Failed to parse old backup metadata format".to_string())
         }
     }
-}
-
-// Check if a path should be excluded based on patterns
-fn should_exclude_path(path: &std::path::Path, exclude_patterns: &[String]) -> bool {
-    let path_str = path.to_string_lossy();
-    let file_name = path.file_name().unwrap_or_default().to_string_lossy();
-    
-    for pattern in exclude_patterns {
-        // Simple glob-like matching
-        if pattern.contains('*') {
-            let pattern_without_star = pattern.replace('*', "");
-            if path_str.contains(&pattern_without_star) || file_name.contains(&pattern_without_star) {
-                return true;
-            }
-        } else if path_str.ends_with(pattern) || &*file_name == pattern { // Fix: dereference Cow
-            return true;
-        }
-    }
-    
-    false
 }
 
 // Helper functions for backup functionality
