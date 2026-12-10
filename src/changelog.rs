@@ -80,7 +80,6 @@ impl Default for HomePageConfig {
 
 /// Load the changelog from the repository
 pub async fn fetch_changelog(
-    modpack_source: &str, 
     http_client: &crate::CachedHttpClient
 ) -> Result<Changelog, String> {
     
