@@ -1,8 +1,8 @@
 use dioxus::prelude::*;
-use crate::installation::{Installation, delete_installation};
+use crate::installation::Installation;
 use crate::backup::{BackupConfig, BackupType, BackupMetadata, BackupProgress};
 use log::{debug, error, warn}; // Only import from log, remove the duplicate
-
+ 
 #[component]
 pub fn SettingsTab(
     installation: Installation,
@@ -24,7 +24,7 @@ pub fn SettingsTab(
         }
     }
 }
-
+ 
 #[component]
 fn GeneralSettingsSection(
     installation: Installation,
@@ -39,15 +39,12 @@ fn GeneralSettingsSection(
     let installation_id_for_cache = installation_id.clone();
     
     // Clone values needed in the UI (outside of closures)
-    let path_for_ui = installation.installation_path.clone();
     let minecraft_version = installation.minecraft_version.clone();
     let loader_type = installation.loader_type.clone();
     let loader_version = installation.loader_version.clone();
-    let launcher_type = installation.launcher_type.clone();
+    let launcher_type = crate::describe_location(&installation.launcher_type);
     let created_at = installation.created_at;
     let last_used = installation.last_used;
-    let total_launches = installation.total_launches;
-    let last_launch = installation.last_launch;
     
     // State for rename dialog
     let mut show_rename_dialog = use_signal(|| false);
@@ -65,10 +62,10 @@ fn GeneralSettingsSection(
     let mut show_backup_section = use_signal(|| false);
     let mut backup_config = use_signal(|| BackupConfig::default());
     let mut backup_description = use_signal(|| String::new());
-    let mut available_backups = use_signal(|| Vec::<BackupMetadata>::new());
+    let available_backups = use_signal(|| Vec::<BackupMetadata>::new());
     let mut selected_backup = use_signal(|| Option::<String>::None);
-    let mut is_creating_backup = use_signal(|| false);
-    let mut backup_progress = use_signal(|| None::<BackupProgress>);
+    let is_creating_backup = use_signal(|| false);
+    let backup_progress = use_signal(|| None::<BackupProgress>);
     let mut backup_success = use_signal(|| Option::<String>::None);
     let mut show_backup_config = use_signal(|| false);
     let mut show_restore_confirm = use_signal(|| false);
@@ -97,31 +94,11 @@ fn GeneralSettingsSection(
     // Open folder function
     let installation_path_for_folder = installation.installation_path.clone();
     let open_folder = move |_| {
-        let mut path = installation_path_for_folder.clone();
+        let path = installation_path_for_folder.clone();
         
         debug!("Opening installation folder: {:?}", path);
         
-        // Launch appropriate command based on OS
-        #[cfg(target_os = "windows")]
-        let result = {
-            let path_str = path.to_string_lossy().replace("/", "\\");
-            std::process::Command::new("explorer")
-                .arg(&path_str)
-                .spawn()
-        };
-        
-        #[cfg(target_os = "macos")]
-        let result = std::process::Command::new("open")
-            .arg(path)
-            .spawn();
-            
-        #[cfg(target_os = "linux")]
-        let result = std::process::Command::new("xdg-open")
-            .arg(path)
-            .spawn();
-            
-        #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
-        let result = Err(std::io::Error::new(std::io::ErrorKind::Other, "Unsupported platform"));
+        let result = open::that(&path);
         
         if let Err(e) = result {
             debug!("Failed to open installation folder: {}", e);
@@ -317,28 +294,6 @@ rsx! {
             }
         }
         
-        // Usage statistics section
-        div { class: "settings-section usage-stats",
-            h3 { "Usage Statistics" }
-            
-            div { class: "stats-grid",
-                div { class: "stat-item",
-                    div { class: "stat-value", "{total_launches}" }
-                    div { class: "stat-label", "Total Launches" }
-                }
-                
-                div { class: "stat-item",
-                    div { class: "stat-value",
-                        {match last_launch {
-                            Some(launch_date) => format!("{}", launch_date.format("%B %d, %Y")),
-                            None => "Never".to_string(),
-                        }}
-                    }
-                    div { class: "stat-label", "Last Launch" }
-                }
-            }
-        }
-        
         // Advanced section with backup integration
         div { class: "settings-section advanced-settings",
             h3 { "Advanced" }
@@ -446,7 +401,7 @@ rsx! {
                                 
                                 rsx! {
                                     div { class: "backups-list-mini",
-                                        {available_backups.read().iter().take(display_count).enumerate().map(|(index, backup)| {
+                                        {available_backups.read().iter().take(display_count).map(|backup| {
                                             // Clone all values we need before moving into closures
                                             let backup_id = backup.id.clone();
                                             let backup_id_for_onclick = backup_id.clone();
@@ -706,7 +661,6 @@ rsx! {
                         let mut is_operating_clone = is_operating.clone();
                         let installation_clone_for_async = installation.clone();
                         let onupdate_clone = onupdate.clone();
-                        let installation_id_for_cache_async = installation_id_for_cache.clone();
                         
                         spawn(async move {
                             // Load the universal manifest to check can_reset flags
@@ -1052,7 +1006,7 @@ rsx! {
     }
 }
 }
-
+ 
 // Keep the existing BackupConfigDialog component
 #[component]
 fn BackupConfigDialog(
@@ -1062,7 +1016,7 @@ fn BackupConfigDialog(
     onupdate: EventHandler<crate::backup::BackupConfig>,
 ) -> Element {
     let mut local_config = use_signal(|| config.read().clone());
-    let mut backup_mode = use_signal(|| "custom".to_string()); // Start with custom mode
+    let backup_mode = use_signal(|| "custom".to_string()); // Start with custom mode
     
     // FIXED: Use the same important_folders array as SimplifiedBackupDialog
     let important_folders = vec![
@@ -1353,18 +1307,18 @@ fn BackupConfigDialog(
         }
     }
 }
-
+ 
 // FIXED: Add the missing helper functions to settings_tab.rs
 fn is_critical_folder(name: &str) -> bool {
     // Critical folders that are essential for mod functionality
     matches!(name, "wynntils" | "config" | "mods")
 }
-
+ 
 fn is_world_data_folder(name: &str) -> bool {
     // Folders that contain world-specific data
     matches!(name, ".bobby" | "Distant_Horizons_server_data")
 }
-
+ 
 fn get_folder_icon(name: &str) -> &'static str {
     match name {
         "wynntils" => "🎯",
@@ -1375,7 +1329,7 @@ fn get_folder_icon(name: &str) -> &'static str {
         _ => "📁",
     }
 }
-
+ 
 fn get_folder_description(name: &str) -> &'static str {
     match name {
         "wynntils" => "Wynntils mod settings and data",
@@ -1386,7 +1340,7 @@ fn get_folder_description(name: &str) -> &'static str {
         _ => "Custom folder",
     }
 }
-
+ 
 fn get_folder_selection_class(name: &str, is_selected: bool) -> String {
     let base = if is_critical_folder(name) {
         "folder-selection-item critical"
@@ -1402,7 +1356,7 @@ fn get_folder_selection_class(name: &str, is_selected: bool) -> String {
         base.to_string()
     }
 }
-
+ 
 // New compact restore confirmation dialog
 #[component]
 fn RestoreConfirmDialog(
@@ -1413,8 +1367,8 @@ fn RestoreConfirmDialog(
     onupdate: EventHandler<Installation>,
 ) -> Element {
     let backup = backups.iter().find(|b| b.id == backup_id);
-    let mut is_restoring = use_signal(|| false);
-    let mut restore_error = use_signal(|| Option::<String>::None);
+    let is_restoring = use_signal(|| false);
+    let restore_error = use_signal(|| Option::<String>::None);
     
     let handle_restore = {
         let installation_clone = installation.clone();
@@ -1533,3 +1487,4 @@ fn RestoreConfirmDialog(
         }
     }
 }
+ 
