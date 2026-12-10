@@ -4,17 +4,16 @@ use crate::preset::{Preset, find_preset_by_id};
 use log::debug;
 use std::collections::HashMap;
 use std::sync::Mutex;
-use once_cell::sync::Lazy;
+use std::sync::LazyLock;
 
 // Global session state storage
-static SESSION_STATE: Lazy<Mutex<HashMap<String, SessionInstallationState>>> = 
-    Lazy::new(|| Mutex::new(HashMap::new()));
+static SESSION_STATE: LazyLock<Mutex<HashMap<String, SessionInstallationState>>> = 
+    LazyLock::new(|| Mutex::new(HashMap::new()));
 
 #[derive(Clone, Debug)]
 struct SessionInstallationState {
     selected_preset_id: Option<String>,
     enabled_features: Vec<String>,
-    last_modified: std::time::Instant,
 }
 
 impl SessionInstallationState {
@@ -22,14 +21,7 @@ impl SessionInstallationState {
         Self {
             selected_preset_id: preset_id,
             enabled_features: features,
-            last_modified: std::time::Instant::now(),
         }
-    }
-    
-    fn update(&mut self, preset_id: Option<String>, features: Vec<String>) {
-        self.selected_preset_id = preset_id;
-        self.enabled_features = features;
-        self.last_modified = std::time::Instant::now();
     }
 }
 
@@ -73,7 +65,6 @@ pub fn FeaturesTab(
     let installation_id_for_effect = installation_id.clone();
     let universal_manifest_for_apply = universal_manifest.clone();
     let universal_manifest_for_toggle = universal_manifest.clone();
-    let universal_manifest_for_count = universal_manifest.clone();
     let universal_manifest_for_render = universal_manifest.clone();
     
     // Track if we've initialized from session state (not mutable)
