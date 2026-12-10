@@ -46,22 +46,27 @@ body {
 }
 
 /* Typography */
-h1, h2, h3, h4, h5, h6, .app-title, .home-pack-title,
-.content-header h1, .feature-card-title,
-.main-install-button, .credits-header h1, .settings-title,
-.launcher-title, .no-launcher-title, .progress-header h1,
-.loading-text, .credit-name {
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.feature-card-title,
+.main-install-button,
+.progress-header h1,
+.loading-text {
     letter-spacing: 0.08em;
     font-family: "HEADER_FONT";
 }
 
-.feature-card-description, .credit-authors, .trending-badge,
-.feature-toggle-button, .content-description-clean p,
-.no-launcher-message, .credits-content {
+.feature-card-description,
+.trending-badge,
+.feature-toggle-button {
     letter-spacing: 0.07em;
 }
 
-.dropdown-item, .header-tab-button, .settings-button {
+.dropdown-item {
     letter-spacing: 0.06em;
 }
 
@@ -69,12 +74,12 @@ h1, h2, h3, h4, h5, h6, .app-title, .home-pack-title,
     letter-spacing: 0.1em;
 }
 
-.primary-button, .secondary-button, .custom-multimc-button {
+.secondary-button {
     letter-spacing: 0.07em;
 }
 
-p, .feature-card-description, .content-description-clean, 
-.no-launcher-message, .credits-content {
+p,
+.feature-card-description {
     word-spacing: 0.1em;
 }
 
@@ -118,13 +123,6 @@ p, .feature-card-description, .content-description-clean,
     scrollbar-color: rgba(64, 64, 64, 0.8) rgba(0, 0, 0, 0.3);
 }
 
-.version-container::-webkit-scrollbar-thumb {
-    background: linear-gradient(135deg, #404040, rgba(64, 64, 64, 0.8));
-}
-
-.version-container::-webkit-scrollbar-thumb:hover {
-    background: linear-gradient(135deg, #505050, #606060);
-}
 
 html {
     scroll-behavior: smooth;
@@ -233,7 +231,8 @@ a:hover {
 }
 
 /* 9. BRIGHT BUTTON SYSTEM CONSISTENCY */
-.primary-button, .save-button, .create-button, .completion-button {
+.save-button,
+.create-button {
     background: linear-gradient(135deg, #4CAF50, #45a049);
     border: none;
     color: white;
@@ -249,7 +248,8 @@ a:hover {
     box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3);
 }
 
-.primary-button:hover, .save-button:hover, .create-button:hover, .completion-button:hover {
+.save-button:hover,
+.create-button:hover {
     background: linear-gradient(135deg, #5CBF60, #4CAF50);
     transform: translateY(-2px);
     box-shadow: 0 6px 20px rgba(76, 175, 80, 0.5);
@@ -278,26 +278,7 @@ a:hover {
 }
 
 /* Neutral buttons */
-.custom-multimc-button {
-    background-color: #6a6a6a;
-    color: white;
-    border: 1px solid #8a8a8a;
-    border-radius: 8px;
-    padding: 12px 24px;
-    font-family: "REGULAR_FONT";
-    cursor: pointer;
-    transition: all 0.3s ease;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    font-weight: 600;
-}
 
-.custom-multimc-button:hover {
-    background-color: #7a7a7a;
-    border-color: #9a9a9a;
-    transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
-}
 
 /* Main Container */
 .main-container {
@@ -324,26 +305,13 @@ a:hover {
     }
 }
 
-.version-container, .home-container, .settings-container, 
-.launcher-container, .no-launcher-container, .progress-container {
+.home-container,
+.progress-container {
     padding-right: 20px;
 }
 
 /* Welcome Section */
-.welcome-header {
-    text-align: center;
-    margin-bottom: 30px;
-}
 
-.welcome-header h1 {
-    font-size: 2.5rem;
-    margin: 0;
-    background: linear-gradient(180deg, #fce8f6 0%, #d8b8d0 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    animation: glow 2s ease-in-out infinite alternate;
-}
 
 .welcome-container {
     text-align: center;
@@ -400,16 +368,6 @@ a:hover {
     box-sizing: border-box;
 }
 
-.home-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-    gap: 20px;
-    justify-items: center;
-    width: 100%;
-    box-sizing: border-box;
-    padding-top: 0;
-    margin-top: 10px;
-}
 
 /* Installation Cards */
 .installations-grid {
@@ -604,16 +562,6 @@ a:hover {
     overflow: hidden;
 }
 
-.installation-card-actions .play-button {
-    background: linear-gradient(135deg, #4CAF50, #2E7D32);
-    box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3);
-}
-
-.installation-card-actions .play-button:hover {
-    background: linear-gradient(135deg, #66BB6A, #4CAF50);
-    transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(76, 175, 80, 0.4);
-}
 
 .installation-card-actions .manage-button {
     background: linear-gradient(135deg, #2196F3, #1565C0);
@@ -672,25 +620,6 @@ a:hover {
     animation: button-hover-glow 1.5s ease-in-out infinite;
 }
 
-.play-button {
-    background-color: #073c17;
-    color: #fff;
-}
-
-.play-button:hover {
-    background-color: #0a5d23;
-}
-
-.settings-button {
-    background-color: rgba(0, 0, 0, 0.3);
-    color: #fff;
-    border: 1px solid rgba(255, 255, 255, 0.2) !important;
-}
-
-.settings-button:hover {
-    background-color: rgba(0, 0, 0, 0.5);
-    border-color: rgba(255, 255, 255, 0.3) !important;
-}
 
 /* New Installation Card */
 .installation-card.new-installation {
@@ -768,163 +697,16 @@ a:hover {
 }
 
 /* Version Container - Fixed centering */
-.version-container {
-    max-width: 1000px;
-    margin: 0 auto;
-    padding: 15px;
-    padding-bottom: 50px;
-    position: relative;
-    overflow: visible;
-}
 
-.version-page-container {
-    width: 100%;
-    height: 100%;
-    position: relative;
-    z-index: 1;
-    padding-top: 10px;
-}
-
-.version-container h2 {
-    text-align: center;
-    margin: 20px 0 15px 0;
-    font-size: 2rem;
-    position: relative;
-    overflow: hidden;
-    padding: 0 15px;
-}
-
-.version-container h2::before,
-.version-container h2::after {
-    content: "";
-    position: absolute;
-    top: 50%;
-    width: 35%;
-    height: 1px;
-}
-
-.version-container h2::before {
-    left: -5%;
-    background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.2));
-}
-
-.version-container h2::after {
-    right: -5%;
-    background: linear-gradient(to left, transparent, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.2));
-}
 
 /* Content Header - Fixed centering */
-.content-header {
-    text-align: center;
-    padding: 20px 0 10px 0;
-    position: relative;
-}
 
-.content-header h1 {
-    font-size: 3rem;
-    margin: 0;
-    margin-bottom: 5px;
-    text-shadow: 0 4px 12px rgba(0, 0, 0, 0.8);
-    background: linear-gradient(180deg, #fce8f6 0%, #d8b8d0 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    animation: glow 2s ease-in-out infinite alternate;
-    position: relative;
-    display: inline-block;
-    text-align: center;
-}
-
-.content-description {
-    max-width: 85%;
-    margin: 0 auto 10px auto;
-    line-height: 1.6;
-    text-align: center;
-    position: relative;
-    font-size: 1.1rem;
-    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
-}
-
-.content-description-clean {
-    max-width: 85%;
-    margin: 0 auto 30px auto;
-    line-height: 1.6;
-    text-align: center;
-    position: relative;
-    font-size: 1.1rem;
-    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
-}
-
-.content-description-clean p:first-child {
-    font-size: 1.2rem;
-    margin-top: 0;
-}
 
 /* Credits button */
-.credits-link-container {
-    margin-bottom: 5px !important;
-}
 
-.credits-link {
-    display: inline-block;
-    margin-top: 0px;
-    margin-bottom: 10px;
-    font-style: italic;
-    text-align: center;
-    color: #fce8f6;
-    text-decoration: none;
-    cursor: pointer;
-    transition: all 0.3s ease;
-    opacity: 0.8;
-    background-color: rgba(7, 60, 23, 0.5);
-    padding: 6px 14px;
-    border-radius: 4px;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
-}
-
-.credits-link:hover {
-    text-decoration: none;
-    text-shadow: 0 0 8px rgba(255, 255, 255, 0.7);
-    opacity: 1;
-    background-color: rgba(7, 60, 23, 0.7);
-    transform: translateY(-2px);
-    border-color: rgba(255, 255, 255, 0.4);
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.4);
-}
-
-.credits-button {
-    display: inline-block;
-    background-color: rgba(50, 6, 37, 0.7);
-    color: #fce8f6;
-    padding: 8px 16px;
-    border-radius: 6px;
-    margin-top: 0px;
-    margin-bottom: 10px;
-    font-family: "HEADER_FONT";
-    font-size: 0.9rem;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
-    cursor: pointer;
-    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    text-align: center;
-}
-
-.credits-button:hover {
-    background-color: rgba(50, 6, 37, 0.9);
-    transform: translateY(-3px);
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
-    border-color: rgba(255, 255, 255, 0.4);
-}
 
 /* Feature Cards - Fixed centering */
-.feature-cards-container {
-    display: block !important;
-    width: 100%;
-    padding: 10px 0;
-    min-height: min-content;
-    clear: both;
-}
+
 
 .feature-cards-grid {
     display: flex;
@@ -1164,31 +946,7 @@ a:hover {
 }
 
 /* Install Button */
-.install-button-container {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    width: 100%;
-    margin: 30px 0 40px 0;
-    margin-top: 25px;
-    padding: 0;
-    position: relative;
-    z-index: 10;
-}
 
-.button-scale-wrapper {
-    display: inline-block;
-    position: relative;
-    animation: 
-        button-scale-pulse 3s infinite alternate,
-        button-breathe 4s infinite ease-in-out;
-    transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-}
-
-.button-scale-wrapper:hover {
-    animation-play-state: paused;
-    transform: scale(1.05) !important;
-}
 
 .main-install-button {
     background-color: #073c17;
@@ -1241,9 +999,6 @@ a:hover {
     animation: button-glow 1.5s infinite alternate;
 }
 
-.button-scale-wrapper:hover .main-install-button:not([disabled]) {
-    animation: button-glow 1.5s infinite alternate;
-}
 
 .main-install-button:active:not([disabled]) {
     transform: translateY(-2px);
@@ -1259,16 +1014,7 @@ a:hover {
 }
 
 /* Progress indicator in button */
-.button-progress {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    height: 3px;
-    width: 0%; /* Set dynamically with JS */
-    background-color: rgba(255, 255, 255, 0.8);
-    border-radius: 0 0 0 8px;
-    transition: width 0.3s ease;
-}
+
 
 /* Different button states */
 .main-install-button[data-state="processing"] {
@@ -1276,437 +1022,60 @@ a:hover {
     opacity: 0.9;
 }
 
-.main-install-button[data-state="processing"] .button-text::after {
-    content: "Installing...";
-}
 
 .main-install-button[data-state="success"] {
     background-image: linear-gradient(135deg, #32a852, #218f3d);
 }
 
-.main-install-button[data-state="success"] .button-text::after {
-    content: "Installed!";
-}
-
-/* Launch Game Button - Enhanced with blocked/unlocked states */
-.launch-button, .main-play-button {
-    background: linear-gradient(135deg, #FFD700, #FFA500);
-    border: 2px solid rgba(255, 215, 0, 0.6);
-    border-radius: 12px;
-    padding: 18px 50px;
-    font-family: "HEADER_FONT";
-    font-size: 1.6rem;
-    color: #1a1a1a;
-    cursor: pointer;
-    min-width: 280px;
-    text-transform: uppercase;
-    letter-spacing: 2px;
-    position: relative;
-    overflow: hidden;
-    z-index: 1;
-    font-weight: 700;
-    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-    box-shadow: 
-        0 8px 25px rgba(255, 215, 0, 0.4),
-        0 0 40px rgba(255, 215, 0, 0.3),
-        inset 0 0 20px rgba(255, 255, 255, 0.2);
-    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    animation: golden-glow 3s ease-in-out infinite alternate;
-}
 
 /* Golden glow animation */
-@keyframes golden-glow {
-    0% {
-        box-shadow: 
-            0 8px 25px rgba(255, 215, 0, 0.4),
-            0 0 40px rgba(255, 215, 0, 0.3),
-            inset 0 0 20px rgba(255, 255, 255, 0.2);
-    }
-    100% {
-        box-shadow: 
-            0 12px 35px rgba(255, 215, 0, 0.6),
-            0 0 60px rgba(255, 215, 0, 0.5),
-            inset 0 0 30px rgba(255, 255, 255, 0.3);
-    }
-}
 
 /* Shimmering effect */
-.launch-button::before, .main-play-button::before {
-    content: '';
-    position: absolute;
-    top: -50%;
-    left: -100%;
-    width: 200%;
-    height: 200%;
-    background: linear-gradient(
-        45deg,
-        transparent,
-        rgba(255, 255, 255, 0.3),
-        rgba(255, 255, 255, 0.6),
-        rgba(255, 255, 255, 0.3),
-        transparent
-    );
-    transform: rotate(45deg);
-    animation: golden-shimmer 3s linear infinite;
-    z-index: -1;
-}
 
-@keyframes golden-shimmer {
-    0% {
-        left: -100%;
-    }
-    100% {
-        left: 100%;
-    }
-}
 
 /* Hover state - enhanced golden effect */
-.launch-button:hover:not(:disabled), .main-play-button:hover:not(:disabled) {
-    transform: translateY(-5px) scale(1.05);
-    background: linear-gradient(135deg, #FFEF94, #FFD700);
-    border-color: rgba(255, 215, 0, 0.8);
-    box-shadow: 
-        0 15px 40px rgba(255, 215, 0, 0.6),
-        0 0 80px rgba(255, 215, 0, 0.7),
-        inset 0 0 40px rgba(255, 255, 255, 0.4);
-    animation: none;
-}
+
 
 /* Active state */
-.launch-button:active:not(:disabled), .main-play-button:active:not(:disabled) {
-    transform: translateY(-2px) scale(1.02);
-    transition: all 0.1s ease;
-    box-shadow: 
-        0 8px 20px rgba(255, 215, 0, 0.5),
-        0 0 40px rgba(255, 215, 0, 0.6),
-        inset 0 0 30px rgba(255, 255, 255, 0.3);
-}
+
 
 /* BLOCKED/DISABLED STATE - Dark and locked */
-.launch-button:disabled, .main-play-button:disabled {
-    background: linear-gradient(135deg, #404040, #2a2a2a);
-    border: 2px solid rgba(100, 100, 100, 0.4);
-    color: #888888;
-    cursor: not-allowed;
-    box-shadow: 
-        0 4px 12px rgba(0, 0, 0, 0.4),
-        inset 0 0 15px rgba(0, 0, 0, 0.3);
-    animation: none;
-    transform: none;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
-    opacity: 0.7;
-}
 
-.launch-button:disabled::before, .main-play-button:disabled::before {
-    display: none;
-}
 
 /* Add a lock icon effect for disabled state */
-.launch-button:disabled::after, .main-play-button:disabled::after {
-    content: '🔒';
-    position: absolute;
-    top: 50%;
-    left: 20px;
-    transform: translateY(-50%);
-    font-size: 1.2rem;
-    opacity: 0.6;
-}
+
 
 /* Particles effect for unlocked state */
-.launch-button:not(:disabled)::after, .main-play-button:not(:disabled)::after {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 4px;
-    height: 4px;
-    background: rgba(255, 255, 255, 0.8);
-    border-radius: 50%;
-    box-shadow: 
-        -20px -20px 0 rgba(255, 255, 255, 0.6),
-        20px -15px 0 rgba(255, 255, 255, 0.4),
-        -25px 15px 0 rgba(255, 255, 255, 0.5),
-        15px 20px 0 rgba(255, 255, 255, 0.7);
-    animation: golden-particles 4s ease-in-out infinite;
-    pointer-events: none;
-    z-index: -1;
-}
 
-@keyframes golden-particles {
-    0%, 100% {
-        transform: translate(-50%, -50%) scale(0);
-        opacity: 0;
-    }
-    50% {
-        transform: translate(-50%, -50%) scale(1);
-        opacity: 1;
-    }
-}
-
-/* Container for launch button */
-.play-button-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    margin: 30px 0;
-    position: relative;
-}
-
-/* Status text under button */
-.launch-status {
-    margin-top: 15px;
-    font-size: 0.9rem;
-    color: rgba(255, 255, 255, 0.7);
-    text-align: center;
-    font-style: italic;
-}
-
-.launch-status.blocked {
-    color: rgba(255, 100, 100, 0.8);
-}
-
-.launch-status.ready {
-    color: rgba(100, 255, 100, 0.8);
-}
 
 /* Keep only the install/update button in bottom actions */
-.installation-actions {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 20px;
-    margin: 40px auto;
-    position: relative;
-    max-width: 400px;
-    overflow: visible;
-}
+
 
 /* Base action button styling */
-.installation-actions .action-button {
-    border: 2px solid transparent;
-    border-radius: 12px;
-    padding: 20px 60px;
-    font-size: 1.4rem;
-    font-family: "HEADER_FONT";
-    cursor: pointer;
-    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    width: 320px;
-    text-align: center;
-    position: relative;
-    overflow: hidden;
-    text-transform: uppercase;
-    letter-spacing: 2px;
-    font-weight: 700;
-    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
-    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4);
-}
+
 
 /* Install button - Bright green */
-.installation-actions .install-button {
-    background: linear-gradient(135deg, #4CAF50, #2E7D32);
-    color: white;
-    border-color: rgba(76, 175, 80, 0.5);
-    box-shadow: 
-        0 8px 25px rgba(76, 175, 80, 0.4),
-        0 0 40px rgba(76, 175, 80, 0.3);
-    animation: install-glow 3s ease-in-out infinite alternate;
-}
 
-@keyframes install-glow {
-    0% {
-        box-shadow: 
-            0 8px 25px rgba(76, 175, 80, 0.4),
-            0 0 40px rgba(76, 175, 80, 0.3);
-    }
-    100% {
-        box-shadow: 
-            0 12px 35px rgba(76, 175, 80, 0.6),
-            0 0 60px rgba(76, 175, 80, 0.5);
-    }
-}
-
-.installation-actions .install-button:hover:not(:disabled) {
-    background: linear-gradient(135deg, #66BB6A, #4CAF50);
-    transform: translateY(-5px) scale(1.05);
-    border-color: rgba(76, 175, 80, 0.8);
-    box-shadow: 
-        0 15px 40px rgba(76, 175, 80, 0.6),
-        0 0 80px rgba(76, 175, 80, 0.7);
-    animation: none;
-}
 
 /* Update button - Golden/Orange */
-.installation-actions .update-button {
-    background: linear-gradient(135deg, #FF9800, #F57C00);
-    color: white;
-    border-color: rgba(255, 152, 0, 0.5);
-    box-shadow: 
-        0 8px 25px rgba(255, 152, 0, 0.4),
-        0 0 40px rgba(255, 152, 0, 0.3);
-    animation: update-glow 3s ease-in-out infinite alternate;
-}
 
-@keyframes update-glow {
-    0% {
-        box-shadow: 
-            0 8px 25px rgba(255, 152, 0, 0.4),
-            0 0 40px rgba(255, 152, 0, 0.3);
-    }
-    100% {
-        box-shadow: 
-            0 12px 35px rgba(255, 152, 0, 0.6),
-            0 0 60px rgba(255, 152, 0, 0.5);
-    }
-}
-
-.installation-actions .update-button:hover:not(:disabled) {
-    background: linear-gradient(135deg, #FFB74D, #FF9800);
-    transform: translateY(-5px) scale(1.05);
-    border-color: rgba(255, 152, 0, 0.8);
-    box-shadow: 
-        0 15px 40px rgba(255, 152, 0, 0.6),
-        0 0 80px rgba(255, 152, 0, 0.7);
-    animation: none;
-}
 
 /* Modify button - Blue */
-.installation-actions .modify-button {
-    background: linear-gradient(135deg, #2196F3, #1565C0);
-    color: white;
-    border-color: rgba(33, 150, 243, 0.5);
-    box-shadow: 
-        0 8px 25px rgba(33, 150, 243, 0.4),
-        0 0 40px rgba(33, 150, 243, 0.3);
-    animation: modify-glow 3s ease-in-out infinite alternate;
-}
 
-@keyframes modify-glow {
-    0% {
-        box-shadow: 
-            0 8px 25px rgba(33, 150, 243, 0.4),
-            0 0 40px rgba(33, 150, 243, 0.3);
-    }
-    100% {
-        box-shadow: 
-            0 12px 35px rgba(33, 150, 243, 0.6),
-            0 0 60px rgba(33, 150, 243, 0.5);
-    }
-}
-
-.installation-actions .modify-button:hover:not(:disabled) {
-    background: linear-gradient(135deg, #42A5F5, #2196F3);
-    transform: translateY(-5px) scale(1.05);
-    border-color: rgba(33, 150, 243, 0.8);
-    box-shadow: 
-        0 15px 40px rgba(33, 150, 243, 0.6),
-        0 0 80px rgba(33, 150, 243, 0.7);
-    animation: none;
-}
 
 /* Up to date state - Neutral/Disabled */
-.installation-actions .up-to-date {
-    background: linear-gradient(135deg, #6a6a6a, #4a4a4a);
-    color: #cccccc;
-    border-color: rgba(106, 106, 106, 0.5);
-    cursor: not-allowed;
-    box-shadow: 
-        0 6px 20px rgba(0, 0, 0, 0.3),
-        inset 0 0 20px rgba(0, 0, 0, 0.2);
-    animation: none;
-    opacity: 0.8;
-}
+
 
 /* Installing state */
-.installation-actions .installing {
-    background: linear-gradient(135deg, #9C27B0, #6A1B9A);
-    color: white;
-    border-color: rgba(156, 39, 176, 0.5);
-    cursor: wait;
-    position: relative;
-}
 
-.installation-actions .installing::after {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: 20px;
-    width: 20px;
-    height: 20px;
-    border: 3px solid rgba(255, 255, 255, 0.3);
-    border-top-color: white;
-    border-radius: 50%;
-    animation: spin 1s linear infinite;
-    transform: translateY(-50%);
-}
 
 /* Shimmer effect for all active buttons */
-.installation-actions .action-button:not(:disabled):not(.up-to-date)::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: -100%;
-    width: 100%;
-    height: 100%;
-    background: linear-gradient(
-        90deg,
-        transparent,
-        rgba(255, 255, 255, 0.2),
-        rgba(255, 255, 255, 0.4),
-        rgba(255, 255, 255, 0.2),
-        transparent
-    );
-    transform: skewX(-25deg);
-    animation: action-shimmer 3s linear infinite;
-    z-index: 1;
-}
 
-@keyframes action-shimmer {
-    0% {
-        left: -100%;
-    }
-    100% {
-        left: 100%;
-    }
-}
 
 /* Disabled state for all buttons */
-.installation-actions .action-button:disabled {
-    background: linear-gradient(135deg, #404040, #2a2a2a);
-    color: #888888;
-    border-color: rgba(100, 100, 100, 0.3);
-    cursor: not-allowed;
-    transform: none;
-    animation: none;
-    opacity: 0.6;
-    box-shadow: 
-        0 4px 12px rgba(0, 0, 0, 0.3),
-        inset 0 0 15px rgba(0, 0, 0, 0.2);
-}
+
 
 /* Installation tabs */
-.tab-button {
-    padding: 15px 25px;
-    background-color: #d0d0d0;
-    border: none;
-    color: #2a2a2a;
-    font-family: "REGULAR_FONT";
-    cursor: pointer;
-    transition: all 0.2s ease;
-    opacity: 1;
-    border-bottom: 3px solid transparent;
-    font-weight: 500;
-}
-
-.tab-button:hover {
-    background-color: #e0e0e0;
-    color: #1a1a1a;
-}
-
-.tab-button.active {
-    background-color: #ffffff;
-    color: #2a2a2a;
-    border-bottom: 3px solid #4CAF50;
-}
 
 
 /* Category toggle buttons */
@@ -1753,52 +1122,9 @@ a:hover {
     box-shadow: 0 4px 12px rgba(244, 67, 54, 0.4);
 }
 
-.action-button:hover:not(:disabled) {
-    background-color: #0a5d23;
-    transform: translateY(-3px);
-    box-shadow: 0 0 20px rgba(7, 60, 23, 0.5);
-}
-
-.action-button:disabled {
-    background-color: rgba(7, 60, 23, 0.4);
-    cursor: not-allowed;
-}
-
-.button-spinner {
-    width: 20px;
-    height: 20px;
-    border: 3px solid rgba(255, 255, 255, 0.3);
-    border-top-color: #fff;
-    border-radius: 50%;
-    display: inline-block;
-    animation: spin 1s linear infinite;
-    margin-right: 8px;
-    vertical-align: middle;
-}
 
 /* Credits Screen */
-.credits-container {
-    max-width: 900px;
-    margin: 0 auto;
-    background-color: rgba(0, 0, 0, 0.7);
-    border-radius: 8px;
-    padding: 20px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
-}
 
-.credits-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 20px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.2);
-    padding-bottom: 10px;
-}
-
-.credits-header h1 {
-    margin: 0;
-    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
-}
 
 .close-button {
     background-color: #d95248;
@@ -1815,128 +1141,12 @@ a:hover {
     box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
 }
 
-.credits-content {
-    max-height: 70vh;
-    overflow-y: auto;
-}
-
-.credits-list ul {
-    list-style: none;
-    padding: 0;
-}
-
-.credit-item {
-    margin-bottom: 15px;
-    padding-bottom: 15px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.credit-item:hover {
-    background-color: rgba(255, 255, 255, 0.05);
-}
-
-.credit-name {
-    font-size: 1.2rem;
-    margin-bottom: 5px;
-}
-
-.credit-authors {
-    font-size: 0.9rem;
-    color: #ddd;
-}
-
-.credit-author {
-    color: #fce8f6;
-    transition: all 0.2s ease;
-}
-
-.credit-author:hover {
-    color: #fff;
-    text-shadow: 0 0 5px rgba(255, 255, 255, 0.5);
-}
 
 /* Settings Screen */
-.settings-container {
-    max-width: 700px;
-    margin: 0 auto;
-    background-color: rgba(0, 0, 0, 0.7);
-    border-radius: 8px;
-    padding: 20px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
-}
 
-.settings-title {
-    text-align: center;
-    margin-bottom: 20px;
-    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
-}
-
-.settings-form {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-}
-
-.setting-group {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.setting-label {
-    font-weight: bold;
-}
-
-.setting-select {
-    background-color: rgba(0, 0, 0, 0.5);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 4px;
-    padding: 10px;
-    color: #fce8f6;
-    width: 100%;
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-.setting-select:focus {
-    border-color: rgba(255, 255, 255, 0.4);
-    box-shadow: 0 0 5px rgba(255, 255, 255, 0.2);
-    outline: none;
-}
-
-.settings-buttons {
-    display: flex;
-    gap: 15px;
-    margin-top: 20px;
-}
 
 /* Launcher Selection Screen */
-.launcher-container, 
-.no-launcher-container {
-    max-width: 700px;
-    margin: 0 auto;
-    background-color: rgba(0, 0, 0, 0.7);
-    border-radius: 8px;
-    padding: 20px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
-}
 
-.launcher-title, 
-.no-launcher-title {
-    text-align: center;
-    margin-bottom: 20px;
-    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
-}
-
-.launcher-form {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-}
-
-.no-launcher-message {
-    margin-bottom: 20px;
-    line-height: 1.6;
-}
 
 /* Progress Container */
 .progress-container {
@@ -1994,7 +1204,6 @@ a:hover {
         0 2px 4px rgba(255, 255, 255, 0.05);
     border: 1px solid rgba(255, 255, 255, 0.05);
 }
-
 
 
 .progress-bar {
@@ -2104,20 +1313,6 @@ a:hover {
     filter: none; /* Remove filter */
 }
 
-
-.progress-subtitle {
-    font-family: "REGULAR_FONT";
-    font-size: 1.1rem;
-    color: rgba(255, 255, 255, 0.8);
-    margin: 0 0 25px 0;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5); /* Correct shadow direction */
-    animation: subtitle-fade 2s ease-in-out infinite alternate;
-}
-
-@keyframes subtitle-fade {
-    0% { opacity: 0.8; }
-    100% { opacity: 1; }
-}
 
 /* Enhanced Step Indicators with Animation */
 .progress-steps {
@@ -2281,33 +1476,6 @@ a:hover {
 }
 
 /* Completion overlay */
-.completion-overlay {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: rgba(0, 0, 0, 0.8);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    color: white;
-    font-size: 1.2rem;
-    z-index: 1000;
-}
-
-.completion-overlay button {
-    margin-top: 20px;
-    padding: 12px 24px;
-    background: linear-gradient(135deg, #4CAF50, #45a049);
-    color: white;
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-    font-size: 1rem;
-}
-
 
 
 /* Stats Display */
@@ -2527,9 +1695,6 @@ a:hover {
     padding: 20px;
 }
 
-.navigation-row {
-    margin-bottom: 20px;
-}
 
 .features-tab h2,
 .performance-tab h2,
@@ -2540,13 +1705,6 @@ a:hover {
     text-align: center;
 }
 
-.features-grid {
-    display: block !important;
-    width: 100%;
-    padding: 10px 0;
-    min-height: min-content;
-    clear: both;
-}
 
 /* Fixed Modal Styles - These need to display as overlays, not replace main content */
 .modal-header {
@@ -2814,49 +1972,8 @@ a:hover {
 }
 
 /* Basic float animation - unchanged */
-@keyframes float {
-    0% {
-        transform: translateY(0) translateX(0) rotate(0deg);
-        opacity: 0;
-    }
-    10% {
-        opacity: 1;
-    }
-    90% {
-        opacity: 1;
-    }
-    100% {
-        transform: translateY(-110vh) translateX(0) rotate(360deg);
-        opacity: 0;
-    }
-}
 
 /* Horizontal floating - simplified */
-@keyframes float-horizontal {
-    0% {
-        transform: translateY(0) translateX(0) rotate(0deg);
-        opacity: 0;
-    }
-    10% {
-        opacity: 1;
-    }
-    25% {
-        transform: translateY(-25vh) translateX(20px) rotate(90deg);
-    }
-    50% {
-        transform: translateY(-50vh) translateX(-15px) rotate(180deg);
-    }
-    75% {
-        transform: translateY(-75vh) translateX(25px) rotate(270deg);
-    }
-    90% {
-        opacity: 1;
-    }
-    100% {
-        transform: translateY(-110vh) translateX(-5px) rotate(360deg);
-        opacity: 0;
-    }
-}
 
 /* Section dividers */
 .section-divider {
@@ -3074,23 +2191,6 @@ a:hover {
     }
 }
 
-@keyframes pack-shine {
-    0% {
-        left: -150%;
-    }
-    100% {
-        left: 150%;
-    }
-}
-
-@keyframes tab-active-glow {
-    0% {
-        box-shadow: 0 0 10px rgba(255, 255, 255, 0.15), 0 3px 10px rgba(0, 0, 0, 0.4);
-    }
-    100% {
-        box-shadow: 0 0 15px rgba(255, 255, 255, 0.3), 0 3px 10px rgba(0, 0, 0, 0.4);
-    }
-}
 
 @keyframes feature-enabled-glow {
     0% {
@@ -3121,23 +2221,6 @@ a:hover {
     }
 }
 
-@keyframes button-scale-pulse {
-    0% {
-        transform: scale(1);
-    }
-    100% {
-        transform: scale(1.03);
-    }
-}
-
-@keyframes button-breathe {
-    0%, 100% {
-        transform: scale(1);
-    }
-    50% {
-        transform: scale(1.03);
-    }
-}
 
 @keyframes progress-bg-shine {
     0% {
@@ -3148,23 +2231,6 @@ a:hover {
     }
 }
 
-@keyframes progress-highlight {
-    0% {
-        opacity: 0.4;
-    }
-    50% {
-        opacity: 0.8;
-    }
-    100% {
-        opacity: 0.4;
-    }
-}
-
-@keyframes spin {
-    to { 
-        transform: rotate(360deg); 
-    }
-}
 
 @keyframes glow {
     from {
@@ -3175,26 +2241,6 @@ a:hover {
     }
 }
 
-@keyframes float {
-    0% {
-        transform: translateY(0) rotate(0deg);
-    }
-    100% {
-        transform: translateY(-100vh) rotate(360deg);
-    }
-}
-
-@keyframes float-horizontal {
-    0% {
-        transform: translate(0, 0) rotate(0deg);
-    }
-    50% {
-        transform: translate(20px, -50vh) rotate(180deg);
-    }
-    100% {
-        transform: translate(-20px, -100vh) rotate(360deg);
-    }
-}
 
 @keyframes slide-in {
     from {
@@ -3207,28 +2253,12 @@ a:hover {
     }
 }
 
-@keyframes buttonGlow {
-    0% {
-        box-shadow: 0 4px 15px rgba(10, 93, 35, 0.3);
-    }
-    100% {
-        box-shadow: 0 4px 20px rgba(10, 93, 35, 0.6);
-    }
-}
 
 /* Responsive Design */
 @media (max-width: 768px) {
-    .app-header {
-        flex-direction: column;
-        height: auto;
-        padding: 10px;
-    }
+
     
-    .header-tabs {
-        margin: 15px 0;
-        flex-wrap: wrap;
-        max-width: 100%;
-    }
+
     
     
     .main-install-button {
@@ -3257,40 +2287,22 @@ a:hover {
         grid-template-columns: 1fr;
     }
     
-    .wizard-progress {
-        display: none;
-    }
+
     
     .presets-grid {
         grid-template-columns: 1fr;
     }
 
-    .features-grid {
-        grid-template-columns: 1fr;
-    }
-    
-    .installation-meta {
-        flex-direction: column;
-        gap: 8px;
-    }
-    
-    .installation-tabs {
-        overflow-x: auto;
-    }
-    
-    .tab-button {
-        padding: 15px 15px;
-        min-width: 100px;
-    }
-    
-    .installation-content {
-        padding: 20px 15px;
-    }
 
-    .footer-content {
-        flex-direction: column;
-        gap: 20px;
-    }
+    
+
+    
+
+    
+
+    
+
+
     
     .footer-section {
         min-width: 100%;
@@ -3345,9 +2357,6 @@ a:hover {
     }
 }
 
-.content-fade-in {
-    animation: contentFadeIn 0.8s ease-out;
-}
 
 @keyframes contentFadeIn {
     from {
@@ -3381,13 +2390,7 @@ a:hover {
 }
 
 /* Optional features description */
-.optional-features-description {
-    text-align: center;
-    color: rgba(255, 255, 255, 0.8);
-    font-size: 1rem;
-    margin: 10px auto;
-    max-width: 700px;
-}
+
 
 /* Also reduce the new installation card */
 .installation-card.new-installation .installation-card-content {
@@ -3411,10 +2414,6 @@ a:hover {
 }
 
 
-
-
-
-
 /* Reduce top margin/padding for main containers */
 .main-container {
     padding-top: 10px; /* Reduced from 20px */
@@ -3422,8 +2421,7 @@ a:hover {
 }
 
 /* Reduce top spacing for installation page content */
-.installation-page-content,
-.installation-content-modern {
+.installation-page-content {
     padding-top: 90px; /* Reduced from 100px for header space */
     margin-top: 0; /* Remove any extra margin */
 }
@@ -3470,10 +2468,7 @@ a:hover {
 }
 
 /* Tab content areas */
-.installation-content {
-    padding-top: 15px !important; /* Reduced from default */
-    margin-top: 0 !important;
-}
+
 
 /* Optional features wrapper */
 .optional-features-wrapper {
@@ -3482,10 +2477,7 @@ a:hover {
 }
 
 /* Presets section within installation tabs */
-.presets-section {
-    margin-top: 10px !important; /* Reduced top margin */
-    padding-top: 15px !important; /* Reduced internal padding */
-}
+
 
 /* Memory section in performance tab */
 .memory-section,
@@ -3501,33 +2493,16 @@ a:hover {
 }
 
 /* Any content headers within installation tabs */
-.installation-management-container .content-header,
-.features-tab .content-header,
-.performance-tab .content-header,
-.settings-tab .content-header {
-    padding-top: 0 !important;
-    margin-top: 0 !important;
-}
+
 
 /* Navigation row in installation pages */
-.navigation-row {
-    margin-top: 0 !important;
-    margin-bottom: 15px !important; /* Reduced from 20px */
-}
+
 
 /* Reduce top spacing for version container */
-.version-container {
-    padding-top: 10px; /* Reduced top padding */
-}
 
-.version-container h2 {
-    margin-top: 10px; /* Reduced from 20px */
-}
 
 /* Reduce top spacing for content headers */
-.content-header {
-    padding-top: 10px; /* Reduced from 20px */
-}
+
 
 /* Reduce top spacing for home container */
 .home-container {
@@ -3535,19 +2510,12 @@ a:hover {
 }
 
 /* Reduce top spacing for settings, credits, and other containers */
-.settings-container,
-.credits-container,
-.launcher-container,
-.no-launcher-container,
 .progress-container {
     margin-top: 10px; /* Add consistent reduced top margin */
 }
 
 /* Reduce welcome header spacing */
-.welcome-header {
-    margin-top: 0;
-    margin-bottom: 20px; /* Reduced from 30px */
-}
+
 
 .welcome-container {
     padding-top: 40px; /* Reduced from 60px */
@@ -3581,7 +2549,6 @@ a:hover {
 }
 
 /* Ensure proper container sizing */
-.features-container,
 .features-tab,
 .installation-management-container {
     overflow: visible;
@@ -3590,13 +2557,6 @@ a:hover {
 }
 
 /* Fix any remaining clipping issues */
-.installation-tabs,
-.installation-content,
-.features-section {
-    overflow: visible;
-}
-
-
 
 
 /* ERROR SYNTAX WINDOW - Complete styling with background and buttons */
@@ -3844,41 +2804,7 @@ a:hover {
 }
 
 /* Additional error content styling */
-.affected-path-info {
-    margin: 15px 0;
-    padding: 15px;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 4px;
-}
 
-.path-display {
-    display: block;
-    margin-top: 8px;
-    padding: 8px;
-    background: rgba(0, 0, 0, 0.3);
-    border-radius: 3px;
-    font-family: monospace;
-    font-size: 0.9em;
-    word-break: break-all;
-}
-
-.affected-folders {
-    margin: 10px 0;
-    padding: 10px;
-    background: rgba(0, 0, 0, 0.2);
-    border-radius: 4px;
-}
-
-.folder-item {
-    padding: 4px 0;
-}
-
-.folder-item code {
-    font-family: monospace;
-    font-size: 0.9em;
-    color: #ff9d93;
-}
 
 /* Secondary button styling for error dialogs */
 .error-syntax-footer .secondary-button {
@@ -3902,14 +2828,6 @@ a:hover {
     box-shadow: 0 4px 12px rgba(255, 255, 255, 0.2);
 }
 
-.confirm-delete {
-    background: linear-gradient(135deg, #dc3545, #c82333) !important;
-    border-color: rgba(220, 53, 69, 0.6) !important;
-}
-
-.confirm-delete:hover {
-    background: linear-gradient(135deg, #e55d6c, #dc3545) !important;
-}
 
 /* Scrollbar styling for error content */
 .error-syntax-content::-webkit-scrollbar,
@@ -3963,7 +2881,6 @@ a:hover {
         font-size: 1.3rem;
     }
 }
-
 
 
 /* =============================================================================
