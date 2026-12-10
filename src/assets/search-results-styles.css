@@ -57,20 +57,10 @@
 }
 
 /* Additional styles for tabs with counts */
-.installation-tabs .tab-button {
-    position: relative;
-}
+
 
 /* Badge to show there are modified features */
-.modified-indicator {
-    position: absolute;
-    top: 10px;
-    right: 10px;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background-color: #ffb900;
-}
+
 
 /* Mobile responsiveness for feature grid */
 @media (max-width: 768px) {
@@ -79,12 +69,7 @@
         justify-items: center;
     }
     
-    .apply-preset-button,
-    .preview-preset-button {
-        position: static;
-        display: inline-block;
-        margin: 10px 5px 0 0;
-    }
+
     
     .preset-card {
         min-height: auto;
@@ -92,18 +77,11 @@
         max-width: 100%;
     }
     
-    .feature-category-section {
-        padding: 15px;
-    }
+
     
     .category-header {
         padding-right: 30px;
     }
     
-    .features-grid {
-        display: grid;
-        grid-template-columns: 1fr;
-        gap: 10px;
-        justify-items: center;
-    }
+
 }
