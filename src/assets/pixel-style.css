@@ -1,63 +1,273 @@
-/* Pixel-art style: square corners everywhere, and a one-step notched corner on
-   buttons, inputs, cards and boxes. Loaded last so it overrides rounded corners.
-   Not applied to headers/containers that hold drop-down menus (a clip-path
-   would cut the menus off). Change --pixel-notch to make the notch bigger. */
+/* Pixel-art style. Loaded last so it overrides the other stylesheets.
 
-:root {
-    --pixel-notch: 3px;
-}
+   - Square corners everywhere.
+   - Buttons, cards and boxes get a stepped (notched) corner whose size grows
+     with the box: --pn is the notch size, --pb the outline width.
+   - The outline follows the notch: ::before and ::after redraw the element's
+     own border (border: inherit, so hover/state colours still apply) as the
+     stepped corner lines. This replaces the old shine/glow pseudo-elements.
+   - Buttons get a darker bottom half.
+   - Inputs and dropdowns can't have pseudo-elements, so they stay square.
 
-/* :not(#pixel) adds id-level specificity so this beats every rounded-corner
-   rule in the other stylesheets, including ones marked !important */
+   ":not(#pixel)" adds id-level specificity so these rules win over the
+   other stylesheets, including their !important rules. */
+
+/* ---------- Square corners ---------- */
+
 *:not(#pixel),
 *:not(#pixel)::before,
 *:not(#pixel)::after {
     border-radius: 0 !important;
 }
 
-button,
-select,
-textarea,
-input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),
-.nav-tab,
-.feature-toggle-button,
-.suggestion-chip,
-.category-count,
-.trending-badge,
-.update-badge,
-.preset-features-count,
-.dropdown-content,
-.feature-filter-container,
-.feature-card,
-.feature-category,
-.preset-card,
-.installation-card,
-.browse-result,
-.browse-added,
-.browse-notice,
-.location-option,
-.location-warning,
-.error-notification,
-.success-notification,
-.warning-message,
-.warning-note,
-.reset-cache-warning,
-.no-search-results,
-.settings-section,
-.performance-section,
-.advanced-option,
-.backup-expanded-section,
-.backup-item-mini,
-.minecraft-info,
-.changelog-entry,
-.stats-container,
-.safety-info,
-.installation-wizard,
-.modal-container {
+/* ---------- Notched boxes ---------- */
+
+/* Small: buttons, tabs, toggles, badges */
+:is(button, .nav-tab, .feature-toggle-button, .suggestion-chip, .category-count,
+    .trending-badge, .update-badge, .preset-features-count):not(#pixel) {
+    --pn: 3px;
+    --pb: 1px;
+}
+
+/* Medium: cards, options, notices */
+:is(.feature-card, .browse-result, .location-option, .browse-notice, .location-warning,
+    .error-notification, .success-notification, .warning-message, .warning-note,
+    .reset-cache-warning, .no-search-results, .dropdown-content, .feature-filter-container,
+    .advanced-option, .backup-item-mini, .minecraft-info, .preset-card,
+    .installation-card):not(#pixel) {
+    --pn: 5px;
+    --pb: 1px;
+}
+
+/* Large: panels, sections, dialogs */
+:is(.feature-category, .browse-added, .settings-section, .performance-section,
+    .backup-expanded-section, .changelog-entry, .stats-container, .safety-info,
+    .installation-wizard, .modal-container):not(#pixel) {
+    --pn: 8px;
+    --pb: 2px;
+}
+
+/* Zero specificity: elements that are absolute/fixed elsewhere keep that */
+:where(button, .nav-tab, .feature-toggle-button, .suggestion-chip, .category-count,
+    .trending-badge, .update-badge, .preset-features-count, .feature-card, .browse-result,
+    .location-option, .browse-notice, .location-warning, .error-notification,
+    .success-notification, .warning-message, .warning-note, .reset-cache-warning,
+    .no-search-results, .dropdown-content, .feature-filter-container, .advanced-option,
+    .backup-item-mini, .minecraft-info, .preset-card, .installation-card, .feature-category,
+    .browse-added, .settings-section, .performance-section, .backup-expanded-section,
+    .changelog-entry, .stats-container, .safety-info, .installation-wizard, .modal-container) {
+    position: relative;
+}
+
+:is(button, .nav-tab, .feature-toggle-button, .suggestion-chip, .category-count,
+    .trending-badge, .update-badge, .preset-features-count, .feature-card, .browse-result,
+    .location-option, .browse-notice, .location-warning, .error-notification,
+    .success-notification, .warning-message, .warning-note, .reset-cache-warning,
+    .no-search-results, .dropdown-content, .feature-filter-container, .advanced-option,
+    .backup-item-mini, .minecraft-info, .preset-card, .installation-card, .feature-category,
+    .browse-added, .settings-section, .performance-section, .backup-expanded-section,
+    .changelog-entry, .stats-container, .safety-info, .installation-wizard,
+    .modal-container):not(#pixel) {
+    border-width: var(--pb) !important;
+    box-shadow: none !important;
     clip-path: polygon(
-        0 var(--pixel-notch), var(--pixel-notch) var(--pixel-notch), var(--pixel-notch) 0,
-        calc(100% - var(--pixel-notch)) 0, calc(100% - var(--pixel-notch)) var(--pixel-notch), 100% var(--pixel-notch),
-        100% calc(100% - var(--pixel-notch)), calc(100% - var(--pixel-notch)) calc(100% - var(--pixel-notch)), calc(100% - var(--pixel-notch)) 100%,
-        var(--pixel-notch) 100%, var(--pixel-notch) calc(100% - var(--pixel-notch)), 0 calc(100% - var(--pixel-notch))
+        0 var(--pn), var(--pn) var(--pn), var(--pn) 0,
+        calc(100% - var(--pn)) 0, calc(100% - var(--pn)) var(--pn), 100% var(--pn),
+        100% calc(100% - var(--pn)), calc(100% - var(--pn)) calc(100% - var(--pn)), calc(100% - var(--pn)) 100%,
+        var(--pn) 100%, var(--pn) calc(100% - var(--pn)), 0 calc(100% - var(--pn))
     );
+}
+
+/* Outline around the notch: ::before draws the left/right edges and the
+   horizontal steps, ::after the top/bottom edges and the vertical steps. */
+:is(button, .nav-tab, .feature-toggle-button, .suggestion-chip, .category-count,
+    .trending-badge, .update-badge, .preset-features-count, .feature-card, .browse-result,
+    .location-option, .browse-notice, .location-warning, .error-notification,
+    .success-notification, .warning-message, .warning-note, .reset-cache-warning,
+    .no-search-results, .dropdown-content, .feature-filter-container, .advanced-option,
+    .backup-item-mini, .minecraft-info, .preset-card, .installation-card, .feature-category,
+    .browse-added, .settings-section, .performance-section, .backup-expanded-section,
+    .changelog-entry, .stats-container, .safety-info, .installation-wizard,
+    .modal-container):not(#pixel)::before,
+:is(button, .nav-tab, .feature-toggle-button, .suggestion-chip, .category-count,
+    .trending-badge, .update-badge, .preset-features-count, .feature-card, .browse-result,
+    .location-option, .browse-notice, .location-warning, .error-notification,
+    .success-notification, .warning-message, .warning-note, .reset-cache-warning,
+    .no-search-results, .dropdown-content, .feature-filter-container, .advanced-option,
+    .backup-item-mini, .minecraft-info, .preset-card, .installation-card, .feature-category,
+    .browse-added, .settings-section, .performance-section, .backup-expanded-section,
+    .changelog-entry, .stats-container, .safety-info, .installation-wizard,
+    .modal-container):not(#pixel)::after {
+    content: "" !important;
+    display: block !important;
+    position: absolute !important;
+    width: auto !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: inherit !important;
+    border-image: none !important;
+    background: none !important;
+    box-shadow: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    animation: none !important;
+    filter: none !important;
+    pointer-events: none !important;
+    z-index: 1 !important;
+}
+
+:is(button, .nav-tab, .feature-toggle-button, .suggestion-chip, .category-count,
+    .trending-badge, .update-badge, .preset-features-count, .feature-card, .browse-result,
+    .location-option, .browse-notice, .location-warning, .error-notification,
+    .success-notification, .warning-message, .warning-note, .reset-cache-warning,
+    .no-search-results, .dropdown-content, .feature-filter-container, .advanced-option,
+    .backup-item-mini, .minecraft-info, .preset-card, .installation-card, .feature-category,
+    .browse-added, .settings-section, .performance-section, .backup-expanded-section,
+    .changelog-entry, .stats-container, .safety-info, .installation-wizard,
+    .modal-container):not(#pixel)::before {
+    top: calc(var(--pn) - var(--pb)) !important;
+    bottom: calc(var(--pn) - var(--pb)) !important;
+    left: calc(-1 * var(--pb)) !important;
+    right: calc(-1 * var(--pb)) !important;
+    clip-path: polygon(
+        0 0, var(--pn) 0, var(--pn) 100%,
+        calc(100% - var(--pn)) 100%, calc(100% - var(--pn)) 0,
+        100% 0, 100% 100%, 0 100%
+    ) !important;
+}
+
+:is(button, .nav-tab, .feature-toggle-button, .suggestion-chip, .category-count,
+    .trending-badge, .update-badge, .preset-features-count, .feature-card, .browse-result,
+    .location-option, .browse-notice, .location-warning, .error-notification,
+    .success-notification, .warning-message, .warning-note, .reset-cache-warning,
+    .no-search-results, .dropdown-content, .feature-filter-container, .advanced-option,
+    .backup-item-mini, .minecraft-info, .preset-card, .installation-card, .feature-category,
+    .browse-added, .settings-section, .performance-section, .backup-expanded-section,
+    .changelog-entry, .stats-container, .safety-info, .installation-wizard,
+    .modal-container):not(#pixel)::after {
+    top: calc(-1 * var(--pb)) !important;
+    bottom: calc(-1 * var(--pb)) !important;
+    left: calc(var(--pn) - var(--pb)) !important;
+    right: calc(var(--pn) - var(--pb)) !important;
+    clip-path: polygon(
+        0 0, 100% 0, 100% calc(var(--pn) + var(--pb)), 0 calc(var(--pn) + var(--pb)),
+        0 calc(100% - var(--pn) - var(--pb)), 100% calc(100% - var(--pn) - var(--pb)),
+        100% 100%, 0 100%
+    ) !important;
+}
+
+/* ---------- Buttons: darker bottom half ---------- */
+
+/* Painted as a border-image overlay so each button keeps its own background
+   colours; the outline above is drawn by the pseudo-elements. */
+:is(button, .nav-tab, .feature-toggle-button, .suggestion-chip):not(#pixel) {
+    border-image: linear-gradient(to bottom, transparent 50%, rgba(0, 0, 0, 0.22) 50%) 0 fill / 0 !important;
+}
+
+/* ---------- Titles in capitals ---------- */
+
+:is(h1, h2, h3, h4, h5, h6, .divider-title, .category-name, .location-option-title):not(.feature-card-title) {
+    text-transform: uppercase;
+}
+
+/* ---------- Header and footer span the whole window ---------- */
+
+.modern-header:not(#pixel),
+.modern-footer:not(#pixel) {
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    border-left: none !important;
+    border-right: none !important;
+}
+
+/* No extra box behind the header tabs */
+.header-center:not(#pixel)::after {
+    display: none !important;
+}
+
+/* ---------- Scrollbars ---------- */
+
+.main-container,
+.wizard-content,
+.dropdown-content,
+.installation-page-content {
+    overflow-x: hidden !important;
+}
+
+::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+    background: transparent;
+}
+
+::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.35);
+    margin: 0;
+}
+
+::-webkit-scrollbar-thumb {
+    background: rgba(252, 232, 246, 0.22);
+    border: 3px solid transparent;
+    background-clip: padding-box;
+    box-shadow: none;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(252, 232, 246, 0.38);
+    background-clip: padding-box;
+    border: 3px solid transparent;
+    box-shadow: none;
+}
+
+::-webkit-scrollbar-button,
+::-webkit-scrollbar-corner {
+    display: none;
+    background: transparent;
+}
+
+/* ---------- Feature cards look like Browse results ---------- */
+
+.feature-cards-grid .feature-card:not(#pixel) {
+    gap: 16px !important;
+    padding: 12px 16px !important;
+    margin: 0 !important;
+    background: linear-gradient(145deg, rgba(25, 25, 30, 0.8), rgba(15, 15, 20, 0.95)) !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    transform: none !important;
+}
+
+.feature-cards-grid .feature-icon:not(#pixel) {
+    width: 56px;
+    height: 56px;
+}
+
+.feature-title-row .feature-card-title:not(#pixel) {
+    font-family: "REGULAR_FONT" !important;
+    font-size: 1.05rem !important;
+    font-weight: normal !important;
+    letter-spacing: 0.05em !important;
+    color: white !important;
+    text-shadow: none !important;
+    text-transform: none !important;
+}
+
+.feature-title-row .feature-card-title.feature-link:not(#pixel):hover {
+    color: rgb(255, 179, 0) !important;
+}
+
+.feature-info .feature-card-description:not(#pixel) {
+    font-size: 1rem !important;
+    letter-spacing: 0.05em !important;
+    color: rgba(255, 255, 255, 0.75) !important;
+}
+
+.feature-title-row .author-link:not(#pixel) {
+    color: inherit !important;
+}
+
+.feature-meta:not(#pixel) {
+    font-size: 0.85rem;
 }
