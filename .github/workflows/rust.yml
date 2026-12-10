@@ -1,17 +1,19 @@
 name: Rust-test
-
+ 
 on:
   push:
     branches: [ "master" ]
   pull_request:
     branches: [ "master" ]
-
+ 
 env:
   CARGO_TERM_COLOR: always
-
+ 
 jobs:
   build:
     strategy:
+      # Keep building the other platforms if one fails
+      fail-fast: false
       matrix:
         include:
           - os: ubuntu-22.04
@@ -32,34 +34,35 @@ jobs:
             binary: wynncraft-overhaul-installer.exe
             features: tester
             suffix: -tester
-
+ 
     runs-on: ${{ matrix.os }}
-
+ 
     steps:
     - uses: actions/checkout@v4
-
+ 
     - name: Install Rust
       uses: dtolnay/rust-toolchain@stable
       with:
         targets: ${{ matrix.target }}
-
+ 
     - name: Setup Rust cache
       uses: Swatinem/rust-cache@v2
       with:
         key: ${{ matrix.target }}${{ matrix.suffix }}
-
+ 
     - name: Install Linux dependencies
       if: matrix.os == 'ubuntu-22.04'
       run: |
         sudo apt-get update
         sudo apt-get install -y gcc pkg-config libglib2.0-dev libgtk-3-dev libssl-dev libjavascriptcoregtk-4.1-dev libsoup-3.0-dev libwebkit2gtk-4.1-dev libxdo-dev
-
+ 
     - name: Build
       run: cargo build --verbose --release --target ${{ matrix.target }} ${{ matrix.features && format('--features {0}', matrix.features) || '' }}
-
+ 
     - name: Upload build artifacts
       uses: actions/upload-artifact@v4
       with:
         name: ${{ matrix.os }}-${{ matrix.target }}${{ matrix.suffix }}
         path: target/${{ matrix.target }}/release/${{ matrix.binary }}
         if-no-files-found: error
+ 
