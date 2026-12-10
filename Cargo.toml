@@ -34,21 +34,14 @@ rfd = "0.14.1"
 log = "0.4.22"
 simplelog = "0.12.2"
 platform-info = "2.0.3"
-rand = "0.8"
-reqwest = { version = "0.11", features = ["json", "blocking"] }
 tokio = { version = "1.0", features = ["full"] }
-url = "2.3"
 open = "3.0"
-keyring = "1.2"  
-lazy_static = "1.4.0"
-once_cell = "1.19"
 uuid = { version = "1.3.0", features = ["v4", "serde"] }
-thiserror = "1.0"
 dioxus = { version = "0.5.6", features = ["desktop"] }
-dioxus-desktop = "0.5.6"
+
+[features]
+# Tester build: reads universal-test.json and keeps its own installations folder
+tester = []
 
 [build-dependencies]
 winres = "0.1"
-
-[target.'cfg(windows)'.dependencies]
-winreg = "0.52"
