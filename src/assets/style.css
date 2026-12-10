@@ -910,40 +910,7 @@ a:hover {
 }
 
 /* Feature card header - new layout */
-.feature-card-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    width: 100%;
-    margin-bottom: 8px;
-    position: relative;
-    padding-right: 90px; /* Reserve space for button */
-    box-sizing: border-box;
-}
 
-.feature-card-header .feature-card-title {
-    margin: 0;
-    padding: 0;
-    flex-grow: 1;
-}
-
-.feature-card-header .feature-toggle-button {
-    margin: 0;
-    font-size: 0.85rem;
-    padding: 6px 14px;
-    min-width: 80px;
-    max-width: 80px; /* Prevent button from growing too wide */
-    text-align: center;
-    flex-shrink: 0;
-    position: absolute;
-    right: 0;
-    top: 0;
-}
-
-
-.feature-card-header .feature-card-title::after {
-    display: none;
-}
 
 /* Install Button */
 
