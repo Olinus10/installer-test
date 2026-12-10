@@ -1,4 +1,5 @@
 use dioxus::prelude::*;
+use crate::modrinth::{format_downloads, ProjectInfo};
 use crate::universal::{ModComponent, UniversalManifest};
 use crate::preset::{Preset, find_preset_by_id};
 use log::debug;
@@ -66,6 +67,18 @@ pub fn FeaturesTab(
     let universal_manifest_for_apply = universal_manifest.clone();
     let universal_manifest_for_toggle = universal_manifest.clone();
     let universal_manifest_for_render = universal_manifest.clone();
+
+    // Icons, authors and download counts for Modrinth-hosted features (cached per session)
+    let manifest_for_info = universal_manifest.clone();
+    let project_info = use_resource(move || {
+        let manifest = manifest_for_info.clone();
+        async move {
+            match manifest {
+                Some(m) => crate::modrinth::project_info(&m).await,
+                None => HashMap::new(),
+            }
+        }
+    });
     
     // Track if we've initialized from session state (not mutable)
     let session_initialized = use_signal(|| false);
@@ -557,7 +570,8 @@ pub fn FeaturesTab(
                                 manifest.clone(),
                                 enabled_features.clone(),
                                 filter_text.clone(),
-                                toggle_feature
+                                toggle_feature,
+                                project_info.read().clone().unwrap_or_default(),
                             )
                         } else {
                             rsx! {
@@ -579,6 +593,7 @@ fn render_all_features_sections(
     enabled_features: Signal<Vec<String>>,
     filter_text: Signal<String>,
     toggle_feature: impl FnMut(String) + Clone + 'static,
+    project_info: HashMap<String, ProjectInfo>,
 ) -> Element {
     let filter = filter_text.read().to_lowercase();
     
@@ -788,40 +803,10 @@ fn render_all_features_sections(
                                     rsx! {
                                         div { 
                                             class: "feature-card feature-included",
-                                            
-                                            div { class: "feature-card-header",
-                                                h3 { class: "feature-card-title", "{component.name}" }
-                                                
-                                                span {
-                                                    class: "feature-toggle-button included-component",
-                                                    "Included"
-                                                }
-                                            }
-                                            
-                                            if let Some(description) = &component.description {
-                                                div { class: "feature-card-description", "{description}" }
-                                            }
-                                            
-                                            if !component.authors.is_empty() {
-                                                div { class: "feature-authors",
-                                                    "By: ",
-                                                    for (i, author) in component.authors.iter().enumerate() {
-                                                        {
-                                                            let is_last = i == component.authors.len() - 1;
-                                                            rsx! {
-                                                                a {
-                                                                    class: "author-link",
-                                                                    href: "{author.link}",
-                                                                    target: "_blank",
-                                                                    "{author.name}"
-                                                                }
-                                                                if !is_last {
-                                                                    ", "
-                                                                }
-                                                            }
-                                                        }
-                                                    }
-                                                }
+                                            {feature_details(&component, project_info.get(&component.id))}
+                                            span {
+                                                class: "feature-toggle-button included-component",
+                                                "Included"
                                             }
                                         }
                                     }
@@ -949,72 +934,30 @@ fn render_all_features_sections(
                                                         "feature-card feature-disabled"
                                                     },
                                                     
-                                                    div { class: "feature-card-header",
-                                                        h3 { class: "feature-card-title", "{component.name}" }
-                                                        
-                                                        // Special handling for default/included components
-                                                        if component.id == "default" || !component.optional {
-                                                            span {
-                                                                class: "feature-toggle-button enabled default-component",
-                                                                style: "cursor: default; opacity: 0.8;",
-                                                                "Included"
-                                                            }
-                                                        } else {
-                                                            label {
-                                                                class: if is_enabled {
-                                                                    "feature-toggle-button enabled"
-                                                                } else {
-                                                                    "feature-toggle-button disabled"
-                                                                },
-                                                                onclick: move |_| {
-                                                                    toggle_func(component_id.clone());
-                                                                },
-                                                                
-                                                                if is_enabled {
-                                                                    "Enabled"
-                                                                } else {
-                                                                    "Disabled"
-                                                                }
-                                                            }
+                                                    {feature_details(&component, project_info.get(&component.id))}
+
+                                                    // Special handling for default/included components
+                                                    if component.id == "default" || !component.optional {
+                                                        span {
+                                                            class: "feature-toggle-button enabled default-component",
+                                                            style: "cursor: default; opacity: 0.8;",
+                                                            "Included"
                                                         }
-                                                    }
-                                                    
-                                                    // Description display
-                                                    if let Some(description) = &component.description {
-                                                        div { class: "feature-card-description", "{description}" }
-                                                    }
-                                                    
-                                                    // Dependencies display
-                                                    if let Some(deps) = &component.dependencies {
-                                                        if !deps.is_empty() {
-                                                            div { class: "feature-dependencies",
-                                                                "Requires: ", 
-                                                                span { class: "dependency-list", 
-                                                                    {deps.join(", ")}
-                                                                }
-                                                            }
-                                                        }
-                                                    }
-                                                    
-                                                    // Authors display
-                                                    if !component.authors.is_empty() {
-                                                        div { class: "feature-authors",
-                                                            "By: ",
-                                                            for (i, author) in component.authors.iter().enumerate() {
-                                                                {
-                                                                    let is_last = i == component.authors.len() - 1;
-                                                                    rsx! {
-                                                                        a {
-                                                                            class: "author-link",
-                                                                            href: "{author.link}",
-                                                                            target: "_blank",
-                                                                            "{author.name}"
-                                                                        }
-                                                                        if !is_last {
-                                                                            ", "
-                                                                        }
-                                                                    }
-                                                                }
+                                                    } else {
+                                                        label {
+                                                            class: if is_enabled {
+                                                                "feature-toggle-button enabled"
+                                                            } else {
+                                                                "feature-toggle-button disabled"
+                                                            },
+                                                            onclick: move |_| {
+                                                                toggle_func(component_id.clone());
+                                                            },
+                                                            
+                                                            if is_enabled {
+                                                                "Enabled"
+                                                            } else {
+                                                                "Disabled"
                                                             }
                                                         }
                                                     }
@@ -1025,6 +968,72 @@ fn render_all_features_sections(
                                 }
                             }
                         }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Icon (Modrinth only), title, author, description and details of a feature card.
+fn feature_details(component: &ModComponent, info: Option<&ProjectInfo>) -> Element {
+    let icon = info.and_then(|i| i.icon_url.clone());
+    let page = info.map(|i| i.url.clone());
+    // Author from Modrinth when available, otherwise the manifest's authors
+    let authors: Vec<(String, String)> = match info.and_then(|i| i.author.clone()) {
+        Some(author) => vec![author],
+        None => component.authors.iter().map(|a| (a.name.clone(), a.link.clone())).collect(),
+    };
+    let downloads = info.map(|i| format_downloads(i.downloads));
+    let requires = component.dependencies.clone().filter(|d| !d.is_empty()).map(|d| d.join(", "));
+    let author_count = authors.len();
+
+    rsx! {
+        if let Some(icon) = icon {
+            img { class: "feature-icon", src: "{icon}", alt: "" }
+        }
+        div { class: "feature-info",
+            div { class: "feature-title-row",
+                if let Some(page) = page {
+                    h3 {
+                        class: "feature-card-title feature-link",
+                        title: "Open on Modrinth",
+                        onclick: move |evt| {
+                            evt.stop_propagation();
+                            let _ = open::that(&page);
+                        },
+                        "{component.name}"
+                    }
+                } else {
+                    h3 { class: "feature-card-title", "{component.name}" }
+                }
+                if !authors.is_empty() {
+                    span { class: "feature-authors",
+                        "by "
+                        for (i, (name, link)) in authors.into_iter().enumerate() {
+                            span {
+                                class: "author-link",
+                                onclick: move |evt| {
+                                    evt.stop_propagation();
+                                    let _ = open::that(&link);
+                                },
+                                "{name}"
+                            }
+                            if i + 1 < author_count { ", " }
+                        }
+                    }
+                }
+            }
+            if let Some(description) = &component.description {
+                div { class: "feature-card-description", "{description}" }
+            }
+            if downloads.is_some() || requires.is_some() {
+                div { class: "feature-meta",
+                    if let Some(d) = downloads {
+                        span { "{d} downloads" }
+                    }
+                    if let Some(r) = requires {
+                        span { class: "feature-dependencies", "Requires: {r}" }
                     }
                 }
             }
