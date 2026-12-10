@@ -14,9 +14,9 @@ use std::collections::HashSet;
 use std::path::PathBuf;
 
 use crate::installation::Installation;
+use crate::modrinth::{encode, format_downloads, get_json, API};
 use crate::universal::UniversalManifest;
 
-const API: &str = "https://api.modrinth.com/v2";
 const PAGE_SIZE: usize = 20;
 const EXTRA_FILE: &str = "extra_content.json";
 
@@ -129,30 +129,6 @@ impl PackInfo {
     }
 }
 
-/// Percent-encode a query-string value.
-fn encode(value: &str) -> String {
-    value
-        .bytes()
-        .map(|b| match b {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => (b as char).to_string(),
-            _ => format!("%{:02X}", b),
-        })
-        .collect()
-}
-
-async fn get_json<T: serde::de::DeserializeOwned>(url: &str) -> Result<T, String> {
-    let client = crate::build_http_client();
-    let mut resp = client
-        .get_async(url)
-        .await
-        .map_err(|e| format!("Could not reach Modrinth: {}", e))?;
-    if !resp.status().is_success() {
-        return Err(format!("Modrinth returned HTTP {}", resp.status().as_u16()));
-    }
-    let text = resp.text().await.map_err(|e| e.to_string())?;
-    serde_json::from_str(&text).map_err(|e| format!("Unexpected response from Modrinth: {}", e))
-}
-
 async fn search(pack: &PackInfo, kind: Kind, query: &str, offset: usize) -> Result<SearchResponse, String> {
     let mut facets = vec![
         format!("[\"project_type:{}\"]", kind.project_type()),
@@ -196,24 +172,16 @@ fn extra_file(installation: &Installation) -> PathBuf {
     installation.installation_path.join(EXTRA_FILE)
 }
 
-fn game_dir(installation: &Installation) -> Result<PathBuf, String> {
-    let launcher = crate::get_launcher(&installation.launcher_type)?;
-    Ok(crate::get_modpack_root(&launcher, &installation.id))
-}
-
 /// Load the added-content list, dropping entries whose file no longer exists.
 fn load_extra(installation: &Installation) -> Vec<ExtraContent> {
     let list: Vec<ExtraContent> = std::fs::read_to_string(extra_file(installation))
         .ok()
         .and_then(|s| serde_json::from_str(&s).ok())
         .unwrap_or_default();
-    match game_dir(installation) {
-        Ok(dir) => list
-            .into_iter()
-            .filter(|e| dir.join(&e.folder).join(&e.file_name).exists())
-            .collect(),
-        Err(_) => list,
-    }
+    let dir = installation.game_dir();
+    list.into_iter()
+        .filter(|e| dir.join(&e.folder).join(&e.file_name).exists())
+        .collect()
 }
 
 fn save_extra(installation: &Installation, list: &[ExtraContent]) -> Result<(), String> {
@@ -270,7 +238,7 @@ async fn install_project(
         plan.push((project, files.swap_remove(index)));
     }
 
-    let folder = game_dir(installation)?.join(kind.folder());
+    let folder = installation.game_dir().join(kind.folder());
     std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
     let client = crate::build_http_client();
     let mut added = Vec::new();
@@ -296,14 +264,6 @@ async fn install_project(
     Ok(added)
 }
 
-fn format_downloads(n: u64) -> String {
-    match n {
-        n if n >= 1_000_000 => format!("{:.1}M", n as f64 / 1_000_000.0),
-        n if n >= 1_000 => format!("{:.1}K", n as f64 / 1_000.0),
-        n => n.to_string(),
-    }
-}
-
 #[component]
 pub fn BrowseTab(installation: Installation, universal_manifest: Option<UniversalManifest>) -> Element {
     let Some(manifest) = universal_manifest else {
@@ -327,9 +287,9 @@ pub fn BrowseTab(installation: Installation, universal_manifest: Option<Universa
     let mut extra = use_signal(move || load_extra(&installation_for_load));
 
     let blocked = if !installation.installed {
-        Some("Install the modpack first, then come back to add extra content.")
+        Some("Install the modpack first, then come back to install extra content.")
     } else if installation.update_available {
-        Some("Update this installation first so added content matches the modpack's Minecraft version.")
+        Some("Update this installation first so extra content matches the modpack's Minecraft version.")
     } else {
         None
     };
@@ -400,9 +360,7 @@ pub fn BrowseTab(installation: Installation, universal_manifest: Option<Universa
     let remove = {
         let installation = installation.clone();
         move |item: ExtraContent| {
-            if let Ok(dir) = game_dir(&installation) {
-                let _ = std::fs::remove_file(dir.join(&item.folder).join(&item.file_name));
-            }
+            let _ = std::fs::remove_file(installation.game_dir().join(&item.folder).join(&item.file_name));
             let list: Vec<ExtraContent> = extra.peek().iter().filter(|e| **e != item).cloned().collect();
             if let Err(e) = save_extra(&installation, &list) {
                 error_msg.set(Some(e));
@@ -422,7 +380,7 @@ pub fn BrowseTab(installation: Installation, universal_manifest: Option<Universa
             p { class: "section-description",
                 "Showing {kind.read().project_type()}s for Minecraft {pack.minecraft_version}"
                 if *kind.read() == Kind::Mod { " ({pack.loader})" }
-                ". Added content is kept when the modpack updates."
+                ". Installed content is kept when the modpack updates."
             }
 
             if let Some(msg) = blocked {
@@ -431,7 +389,7 @@ pub fn BrowseTab(installation: Installation, universal_manifest: Option<Universa
 
             if !extra.read().is_empty() {
                 div { class: "browse-added",
-                    h3 { class: "browse-added-title", "Added by you" }
+                    h3 { class: "browse-added-title", "Installed from Browse" }
                     for item in extra.read().clone() {
                         div { class: "browse-added-item", key: "{item.folder}/{item.file_name}",
                             span { class: "browse-added-name", "{item.title}" }
@@ -502,7 +460,17 @@ pub fn BrowseTab(installation: Installation, universal_manifest: Option<Universa
                         }
                         div { class: "browse-result-info",
                             div { class: "browse-result-title",
-                                "{hit.title}"
+                                {
+                                    let url = format!("https://modrinth.com/{}/{}", kind.read().project_type(), hit.slug);
+                                    rsx! {
+                                        span {
+                                            class: "browse-result-link",
+                                            title: "Open on Modrinth",
+                                            onclick: move |_| { let _ = open::that(&url); },
+                                            "{hit.title}"
+                                        }
+                                    }
+                                }
                                 span { class: "browse-result-author", " by {hit.author}" }
                             }
                             div { class: "browse-result-description", "{hit.description}" }
@@ -512,9 +480,9 @@ pub fn BrowseTab(installation: Installation, universal_manifest: Option<Universa
                             let state = if pack.contains(&hit.project_id, &hit.slug) {
                                 Some("In modpack")
                             } else if added_ids.contains(&hit.project_id) {
-                                Some("Added")
+                                Some("Installed")
                             } else if busy.read().as_deref() == Some(hit.project_id.as_str()) {
-                                Some("Adding...")
+                                Some("Installing...")
                             } else {
                                 None
                             };
@@ -531,7 +499,7 @@ pub fn BrowseTab(installation: Installation, universal_manifest: Option<Universa
                                             let hit = hit.clone();
                                             move |_| install(hit.clone())
                                         },
-                                        "Add"
+                                        "Install"
                                     }
                                 },
                             }
