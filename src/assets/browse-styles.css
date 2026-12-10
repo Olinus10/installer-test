@@ -1,0 +1,177 @@
+/* Browse tab: Modrinth search for extra mods and resource packs */
+
+.browse-tab {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 20px 40px;
+}
+
+.browse-notice {
+    margin: 0 0 16px;
+    padding: 12px 16px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 179, 0, 0.4);
+    background: rgba(255, 179, 0, 0.1);
+    color: rgba(255, 255, 255, 0.9);
+}
+
+.browse-controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.browse-kind {
+    display: flex;
+    gap: 6px;
+}
+
+.browse-kind-button,
+.browse-search-button,
+.browse-add-button,
+.browse-remove-button,
+.browse-more-button {
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.06);
+    color: rgba(255, 255, 255, 0.9);
+    font-family: inherit;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+    white-space: nowrap;
+}
+
+.browse-kind-button:hover,
+.browse-search-button:hover,
+.browse-add-button:hover,
+.browse-more-button:hover {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.4);
+}
+
+.browse-kind-button.active {
+    background: rgba(255, 179, 0, 0.2);
+    border-color: rgba(255, 179, 0, 0.6);
+    color: white;
+}
+
+.browse-search {
+    flex: 1;
+    margin: 0;
+}
+
+.browse-add-button {
+    background: rgba(76, 175, 80, 0.2);
+    border-color: rgba(76, 175, 80, 0.5);
+}
+
+.browse-add-button:hover {
+    background: rgba(76, 175, 80, 0.35);
+    border-color: rgba(76, 175, 80, 0.8);
+}
+
+.browse-remove-button:hover {
+    background: rgba(244, 67, 54, 0.25);
+    border-color: rgba(244, 67, 54, 0.7);
+}
+
+.browse-kind-button:disabled,
+.browse-search-button:disabled,
+.browse-add-button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.browse-results {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.browse-result {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    background: linear-gradient(145deg, rgba(25, 25, 30, 0.8), rgba(15, 15, 20, 0.95));
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.browse-result-icon {
+    width: 56px;
+    height: 56px;
+    flex-shrink: 0;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.06);
+    object-fit: cover;
+}
+
+.browse-result-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.browse-result-title {
+    font-size: 1.05rem;
+    color: white;
+}
+
+.browse-result-author,
+.browse-result-downloads,
+.browse-added-file {
+    font-size: 0.85rem;
+    color: rgba(255, 255, 255, 0.55);
+}
+
+.browse-result-description {
+    margin: 4px 0;
+    color: rgba(255, 255, 255, 0.75);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.browse-result-state {
+    color: rgba(255, 255, 255, 0.55);
+    white-space: nowrap;
+}
+
+.browse-more-button {
+    align-self: center;
+    margin-top: 8px;
+}
+
+.browse-added {
+    margin-bottom: 24px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    border: 1px solid rgba(76, 175, 80, 0.3);
+    background: rgba(76, 175, 80, 0.06);
+}
+
+.browse-added-title {
+    margin: 0 0 8px;
+    font-size: 1rem;
+    color: white;
+}
+
+.browse-added-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 0;
+}
+
+.browse-added-name {
+    color: white;
+}
+
+.browse-added-file {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
