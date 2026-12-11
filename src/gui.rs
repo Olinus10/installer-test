@@ -16,65 +16,6 @@ mod modal;
 
 
 #[component]
-fn BackgroundParticles() -> Element {
-    rsx! {
-        div { class: "particles-container",
-            // Basic floating particles - simplified to only circles
-            for i in 0..30 {
-                {
-                    let size = 2 + (i % 6); // Size variation
-                    let delay = (i as f32) * 0.4; // Staggered delays
-                    let duration = 8.0 + (i % 10) as f32; // Duration variation
-                    let left = 5 + (i * 3) % 90; // Better distribution
-                    
-                    // Simplified particle classes - only basic and glow
-                    let particle_class = match i % 3 {
-                        0 => "particle glow",
-                        1 => "particle subtle",
-                        _ => "particle",
-                    };
-                    
-                    // Simpler animations - just float
-                    let animation = match i % 2 {
-                        0 => "float",
-                        _ => "float-horizontal",
-                    };
-                    
-                    rsx! {
-                        div {
-                            class: "{particle_class}",
-                            style: "width: {size}px; height: {size}px; left: {left}%; 
-                                bottom: -50px; opacity: {0.2 + (i % 3) as f32 * 0.15}; 
-                                animation: {animation} {duration}s ease-in-out infinite {delay}s;"
-                        }
-                    }
-                }
-            }
-            
-            // Add some larger ambient orbs
-            for i in 30..40 {
-                {
-                    let size = 12 + (i % 8);
-                    let delay = (i as f32) * 1.5;
-                    let duration = 20.0 + (i % 12) as f32;
-                    let left = 10 + (i * 8) % 80;
-                    let opacity = 0.1 + (i % 2) as f32 * 0.1;
-                    
-                    rsx! {
-                        div {
-                            class: "particle glow",
-                            style: "width: {size}px; height: {size}px; left: {left}%; 
-                                bottom: -80px; opacity: {opacity}; 
-                                animation: float {duration}s ease-in-out infinite {delay}s;"
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-#[component]
 fn ErrorNotification(
     message: String,
     on_close: EventHandler<MouseEvent>,
@@ -313,7 +254,6 @@ fn Footer(changelog: Option<ChangelogData>) -> Element {
                 href: "{footer_button.link}",
                 target: "_blank",
                 rel: "noopener noreferrer",
-                style: "text-decoration: none;",
                 
                 "{footer_button.text}"
             }
@@ -867,12 +807,8 @@ pub fn SimplifiedInstallationWizard(props: InstallationCreationProps) -> Element
                             }
                             
                             // Character counter
-                            div { class: "character-counter",
-                                style: if name.read().len() > MAX_NAME_LENGTH - 5 { 
-                                    "color: #ff9d93;" 
-                                } else { 
-                                    "color: rgba(255, 255, 255, 0.6);" 
-                                },
+                            div {
+                                class: if name.read().len() > MAX_NAME_LENGTH - 5 { "character-counter near-limit" } else { "character-counter" },
                                 "{name.read().len()}/{MAX_NAME_LENGTH}"
                             }
                         }
@@ -1754,7 +1690,7 @@ match *active_tab.read() {
                                 div { class: "footer-divider" }
                                 div { class: "footer-info-item",
                                     span { class: "footer-info-label", "STATUS" }
-                                    span { class: "footer-info-value", style: "color: #ffb900;", "Update Available" }
+                                    span { class: "footer-info-value update-available", "Update Available" }
                                 }
                             }
                         }
@@ -1822,7 +1758,7 @@ fn UpdateWarningDialog(
                         
                         div { class: "warning-note",
                             p { 
-                                "💡 Tip: Keep your Wynntils folder backed up regularly to avoid losing your custom settings."
+                                "Tip: Keep your Wynntils folder backed up regularly to avoid losing your custom settings."
                             }
                         }
                     }
@@ -1988,7 +1924,6 @@ fn ProgressView(
                 // Download warning - NEW ADDITION
                 if show_download_warning {
                     div { class: "progress-warning",
-                        div { class: "warning-icon", "⏱️" }
                         div { class: "warning-text",
                             p { 
                                 class: "warning-main",
@@ -2005,7 +1940,7 @@ fn ProgressView(
                 // Success indicator when complete
                 if is_complete {
                     div { class: "completion-indicator",
-                        "✓ Ready to play!"
+                        "Ready to play!"
                     }
                 }
                 
@@ -2013,7 +1948,6 @@ fn ProgressView(
                 if cfg!(debug_assertions) {
                     p { 
                         class: "progress-debug",
-                        style: "color: rgba(255, 255, 255, 0.5); font-size: 0.8rem; margin-top: 10px;",
                         "Debug: {value}/{max} items, percentage: {percentage}%, complete: {is_complete}"
                     }
                 }
@@ -2078,7 +2012,7 @@ fn AppHeader(
                     }
                     
                     // More dropdown if needed
-                    if installations().len() > 1 {
+                    if installations().len() > 2 {
                         div { class: "dropdown",
                             button { class: "nav-tab", "More ▼" }
                             div { class: "dropdown-content",
@@ -2128,7 +2062,6 @@ pub struct AppProps {
 // Fixed app function
 pub fn app() -> Element {
     let props = use_context::<AppProps>();
-    let css = include_str!("assets/style.css");
     
     // State management
     let mut error_signal = use_signal(|| Option::<String>::None);
@@ -2218,51 +2151,6 @@ use_effect(move || {
         }, false, Some(move |_| error_signal.set(None)));
     }
 
-    // Build CSS content
-    let css_content = css
-        .replace("<BG_COLOR>", "#320625")
-        .replace("<BG_IMAGE>", "https://raw.githubusercontent.com/Wynncraft-Overhaul/installer/master/src/assets/background_installer.png")
-        .replace("<SECONDARY_FONT>", "\"HEADER_FONT\"")
-        .replace("<PRIMARY_FONT>", "\"REGULAR_FONT\"");
-    
-// Add custom category styles
-let category_styles = include_str!("assets/category-styles.css");
-let feature_styles = include_str!("assets/expanded-feature-styles.css");
-let preset_styles = include_str!("assets/preset-styles.css");
-let search_styles = include_str!("assets/search-results-styles.css");
-let modal_styles = include_str!("assets/modal-styles.css");
-let installation_header_styles = include_str!("assets/installation-header-styles.css");
-let browse_styles = include_str!("assets/browse-styles.css");
-let pixel_styles = include_str!("assets/pixel-style.css");
-//let file_tree_styles = include_str!("assets/file-tree-styles.css");
-
-// Combine all CSS files
-let complete_css = format!("{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}", 
-    css_content, 
-    category_styles, 
-    feature_styles, 
-    preset_styles, 
-    search_styles,
-    modal_styles,
-    installation_header_styles,
-    browse_styles,
-    pixel_styles
-);
-
-    let mut modal_context = use_context_provider(ModalContext::default);
-    
-    // Show error modal if error exists
-    if let Some(e) = error_signal() {
-        modal_context.open("Error", rsx! {
-            p {
-                "The installer encountered an error. If the problem persists, please report it in #📂modpack-issues on Discord."
-            }
-            textarea { class: "error-area", readonly: true, "{e}" }
-        }, false, Some(move |_| error_signal.set(None)));
-    }
-
-    // [Keep existing CSS building code...]
-
     // NEW: Determine if we should show the header and what type
     let show_header = universal_manifest.read().is_some();
     let is_on_installation_page = current_installation_id.read().is_some() && 
@@ -2350,9 +2238,8 @@ let complete_css = format!("{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}",
     // Combine components for final render
     rsx! {
         div {
-            style { {complete_css} }
+            style { {include_str!("assets/style.css")} }
             Modal {}
-            BackgroundParticles {}
             
             // Show header ONLY when NOT on installation page
             if let Some(header) = header_component {
