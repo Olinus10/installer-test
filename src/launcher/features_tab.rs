@@ -68,17 +68,14 @@ pub fn FeaturesTab(
     let universal_manifest_for_toggle = universal_manifest.clone();
     let universal_manifest_for_render = universal_manifest.clone();
 
-    // Icons, authors and download counts for Modrinth-hosted features (cached per session)
-    let manifest_for_info = universal_manifest.clone();
-    let project_info = use_resource(move || {
-        let manifest = manifest_for_info.clone();
-        async move {
-            match manifest {
-                Some(m) => crate::modrinth::project_info(&m).await,
-                None => HashMap::new(),
-            }
+    // Icons, authors and download counts for Modrinth-hosted features (cached per session).
+    // Re-runs when the manifest arrives: on first open it is often still loading.
+    let project_info = use_resource(use_reactive((&universal_manifest,), |(manifest,)| async move {
+        match manifest {
+            Some(m) => crate::modrinth::project_info(&m).await,
+            None => HashMap::new(),
         }
-    });
+    }));
     
     // Track if we've initialized from session state (not mutable)
     let session_initialized = use_signal(|| false);
@@ -301,9 +298,6 @@ pub fn FeaturesTab(
     };
     
     // Button hover states
-    let mut custom_button_hover = use_signal(|| false);
-    let mut trending_button_hover = use_signal(Vec::<String>::new);
-    let mut regular_button_hover = use_signal(Vec::<String>::new);
     
     // Features section expanded state
     let mut features_expanded = use_signal(|| false);
@@ -355,21 +349,7 @@ pub fn FeaturesTab(
                     
                     // Select/Selected button
                     button {
-                        class: "select-preset-button",
-                        style: {
-                            let is_selected = selected_preset.read().is_none();
-                            let is_hovered = *custom_button_hover.read();
-                            
-                            if is_selected {
-                                "background-color: white !important; color: #0a3d16 !important; border: none !important;"
-                            } else if is_hovered {
-                                "background-color: rgba(10, 80, 30, 0.9) !important; color: white !important; transform: translateX(-50%) translateY(-3px) !important; box-shadow: 0 5px 15px rgba(0, 0, 0, 0.4) !important;"
-                            } else {
-                                "background-color: rgba(7, 60, 23, 0.7) !important; color: white !important;"
-                            }
-                        },
-                        onmouseenter: move |_| custom_button_hover.set(true),
-                        onmouseleave: move |_| custom_button_hover.set(false),
+                        class: if selected_preset.read().is_none() { "select-preset-button selected" } else { "select-preset-button" },
                         
                         if selected_preset.read().is_none() {
                             "SELECTED"
@@ -409,13 +389,6 @@ pub fn FeaturesTab(
                             }
                         };
                         
-                        let button_id = preset_id.clone();
-                        let is_button_hovered = if has_trending {
-                            trending_button_hover.read().contains(&button_id)
-                        } else {
-                            regular_button_hover.read().contains(&button_id)
-                        };
-                        
                         rsx! {
                             div {
                                 class: if is_selected {
@@ -452,49 +425,11 @@ pub fn FeaturesTab(
                                 }
                                 
                                 button {
-                                    class: "select-preset-button",
-                                    style: {
-                                        if is_selected {
-                                            if has_trending {
-                                                "background-color: white !important; color: #b58c14 !important; border: none !important; box-shadow: 0 0 15px rgba(255, 179, 0, 0.3) !important;"
-                                            } else {
-                                                "background-color: white !important; color: #0a3d16 !important; border: none !important;"
-                                            }
-                                        } else if is_button_hovered {
-                                            if has_trending {
-                                                "background: linear-gradient(135deg, #e6b017, #cc9500) !important; color: black !important; transform: translateX(-50%) translateY(-3px) !important; box-shadow: 0 5px 15px rgba(0, 0, 0, 0.4) !important;"
-                                            } else {
-                                                "background-color: rgba(10, 80, 30, 0.9) !important; color: white !important; transform: translateX(-50%) translateY(-3px) !important; box-shadow: 0 5px 15px rgba(0, 0, 0, 0.4) !important;"
-                                            }
-                                        } else {
-                                            if has_trending {
-                                                "background: linear-gradient(135deg, #d4a017, #b78500) !important; color: black !important;"
-                                            } else {
-                                                "background-color: rgba(7, 60, 23, 0.7) !important; color: white !important;"
-                                            }
-                                        }
-                                    },
-                                    onmouseenter: {
-                                        let button_id_enter = button_id.clone();
-                                        let has_trending_enter = has_trending;
-                                        move |_| {
-                                            if has_trending_enter {
-                                                trending_button_hover.with_mut(|ids| ids.push(button_id_enter.clone()));
-                                            } else {
-                                                regular_button_hover.with_mut(|ids| ids.push(button_id_enter.clone()));
-                                            }
-                                        }
-                                    },
-                                    onmouseleave: {
-                                        let button_id_leave = button_id.clone();
-                                        let has_trending_leave = has_trending;
-                                        move |_| {
-                                            if has_trending_leave {
-                                                trending_button_hover.with_mut(|ids| ids.retain(|id| id != &button_id_leave));
-                                            } else {
-                                                regular_button_hover.with_mut(|ids| ids.retain(|id| id != &button_id_leave));
-                                            }
-                                        }
+                                    class: match (is_selected, has_trending) {
+                                        (true, true) => "select-preset-button trending selected",
+                                        (true, false) => "select-preset-button selected",
+                                        (false, true) => "select-preset-button trending",
+                                        (false, false) => "select-preset-button",
                                     },
                                     
                                     if is_selected {
@@ -546,7 +481,6 @@ pub fn FeaturesTab(
                     
                     // Search filter
                     div { class: "feature-filter-container",
-                        span { class: "feature-filter-icon", "🔍" }
                         input {
                             class: "feature-filter",
                             placeholder: "Search for features...",
@@ -940,7 +874,6 @@ fn render_all_features_sections(
                                                     if component.id == "default" || !component.optional {
                                                         span {
                                                             class: "feature-toggle-button enabled default-component",
-                                                            style: "cursor: default; opacity: 0.8;",
                                                             "Included"
                                                         }
                                                     } else {
