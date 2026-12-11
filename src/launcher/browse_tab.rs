@@ -422,7 +422,6 @@ pub fn BrowseTab(installation: Installation, universal_manifest: Option<Universa
                     }
                 }
                 div { class: "feature-filter-container browse-search",
-                    span { class: "feature-filter-icon", "🔍" }
                     input {
                         class: "feature-filter",
                         placeholder: "Search Modrinth...",
