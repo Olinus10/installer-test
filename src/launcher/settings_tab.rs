@@ -345,7 +345,7 @@ rsx! {
                                 button {
                                     class: "backup-config-button",
                                     onclick: move |_| show_backup_config.set(true),
-                                    "⚙️ Configure"
+                                    "Configure"
                                 }
                                 
                                 button {
@@ -438,12 +438,11 @@ rsx! {
                                                         div { class: "backup-header-mini",
                                                             div { class: "backup-name", "{backup_desc}" }
                                                             span { 
-                                                                class: "backup-type-badge",
-                                                                style: match backup.backup_type {
-                                                                    crate::backup::BackupType::Manual => "background: #28a745; color: white;",
-                                                                    crate::backup::BackupType::PreUpdate => "background: #ffc107; color: black;",
-                                                                    crate::backup::BackupType::PreInstall => "background: #17a2b8; color: white;",
-                                                                    crate::backup::BackupType::Scheduled => "background: #6f42c1; color: white;",
+                                                                class: match backup.backup_type {
+                                                                    crate::backup::BackupType::Manual => "backup-type-badge manual",
+                                                                    crate::backup::BackupType::PreUpdate => "backup-type-badge pre-update",
+                                                                    crate::backup::BackupType::PreInstall => "backup-type-badge pre-install",
+                                                                    crate::backup::BackupType::Scheduled => "backup-type-badge scheduled",
                                                                 },
                                                                 "{backup_type_badge}"
                                                             }
@@ -511,7 +510,6 @@ rsx! {
                                                                             }
                                                                         });
                                                                     },
-                                                                    style: "background: #dc3545; color: white; margin-left: 8px;",
                                                                     "Delete"
                                                                 }
                                                             }
@@ -564,6 +562,7 @@ rsx! {
                                                                 let installation_clone = installation_for_bulk.clone();
                                                                 let mut available_backups_clone = available_backups.clone();
                                                                 let mut operation_error_clone = operation_error.clone();
+                                                                let mut backup_success = backup_success.clone();
                                                                 
                                                                 spawn(async move {
                                                                     // Clean up backups older than 30 days, keeping at least 3
@@ -605,13 +604,13 @@ rsx! {
                                                                     }
                                                                     
                                                                     if deleted_count > 0 {
-                                                                        operation_error_clone.set(Some(format!("Cleaned up {} old backups (30+ days old)", deleted_count)));
+                                                                        backup_success.set(Some(format!("Cleaned up {} old backups (30+ days old)", deleted_count)));
                                                                     } else {
-                                                                        operation_error_clone.set(Some("No old backups found to clean up".to_string()));
+                                                                        backup_success.set(Some("No old backups found to clean up".to_string()));
                                                                     }
                                                                 });
                                                             },
-                                                            "🧹 Clean Up Old Backups (30+ days)"
+                                                            "Clean Up Old Backups (30+ days)"
                                                         }
                                                         
                                                         p { class: "bulk-action-info",
@@ -643,8 +642,7 @@ rsx! {
                     
                     // Add warning for clarity
                     div { class: "reset-cache-warning",
-                        style: "margin-top: 8px; padding: 8px; background: rgba(255, 193, 7, 0.1); border-left: 3px solid #ffc107; font-size: 0.9rem;",
-                        "⚠️ This will delete downloaded files but keep your feature choices and installation settings. You'll need to reinstall after resetting."
+                        "This will delete downloaded files but keep your feature choices and installation settings. You'll need to reinstall after resetting."
                     }
                 }
                 
@@ -658,6 +656,7 @@ rsx! {
                         
                         let installation_path_for_cache = installation.game_dir();
                         let mut operation_error_clone = operation_error.clone();
+                        let mut backup_success = backup_success.clone();
                         let mut is_operating_clone = is_operating.clone();
                         let installation_clone_for_async = installation.clone();
                         let onupdate_clone = onupdate.clone();
@@ -780,7 +779,7 @@ rsx! {
                                     onupdate_clone.call(installation_for_update);
                                     
                                     // Success message
-                                    operation_error_clone.set(Some(format!(
+                                    backup_success.set(Some(format!(
                                         "Cache successfully reset ({} folders cleared). Installation is now ready for fresh install/restore.", 
                                         folders_processed
                                     )));
@@ -806,7 +805,6 @@ rsx! {
                         new_name.set(installation_name.clone());
                         show_rename_dialog.set(true);
                     },
-                    span { class: "action-icon", "✏️" }
                     "Rename Installation"
                 }
                 
@@ -815,7 +813,6 @@ rsx! {
                     class: "settings-action-button folder-button",
                     disabled: *is_operating.read(),
                     onclick: open_folder,
-                    span { class: "action-icon", "📂" }
                     "Open Installation Folder"
                 }
                 
@@ -826,7 +823,6 @@ rsx! {
                     onclick: move |_| {
                         show_delete_confirm.set(true);
                     },
-                    span { class: "action-icon", "🗑️" }
                     "Delete Installation"
                 }
             }
@@ -874,12 +870,8 @@ rsx! {
                                     placeholder: "Enter new installation name"
                                 }
                                 
-                                div { class: "character-counter",
-                                    style: if new_name.read().len() > 20 { 
-                                        "color: #ff9d93;" 
-                                    } else { 
-                                        "color: rgba(255, 255, 255, 0.6);" 
-                                    },
+                                div {
+                                    class: if new_name.read().len() > 20 { "character-counter near-limit" } else { "character-counter" },
                                     "{new_name.read().len()}/25"
                                 }
                             }
@@ -1085,7 +1077,7 @@ fn BackupConfigDialog(
                                     }
                                 }
                                 div { class: "mode-content",
-                                    div { class: "mode-title", "📦 Complete Backup" }
+                                    div { class: "mode-title", "Complete Backup" }
                                     div { class: "mode-description", 
                                         "Backs up everything in your installation folder"
                                     }
@@ -1121,7 +1113,7 @@ fn BackupConfigDialog(
                                     }
                                 }
                                 div { class: "mode-content",
-                                    div { class: "mode-title", "⚙️ Custom Backup" }
+                                    div { class: "mode-title", "Custom Backup" }
                                     div { class: "mode-description", 
                                         "Choose which specific folders to include"
                                     }
@@ -1137,15 +1129,15 @@ fn BackupConfigDialog(
                                 h5 { "Complete backup will include:" }
                                 div { class: "complete-backup-info",
                                     div { class: "backup-scope-description",
-                                        "✅ All mod and configuration folders"
+                                        "+ All mod and configuration folders"
                                         br {}
-                                        "✅ Resource packs, shader packs, and screenshots"  
+                                        "+ Resource packs, shader packs, and screenshots"  
                                         br {}
-                                        "✅ World data (.bobby, Distant Horizons, saves)"
+                                        "+ World data (.bobby, Distant Horizons, saves)"
                                         br {}
-                                        "✅ Any other custom folders you've added"
+                                        "+ Any other custom folders you've added"
                                         br {}
-                                        "❌ Excludes: logs, crash reports, and temporary files"
+                                        "- Excludes: logs, crash reports, and temporary files"
                                     }
                                 }
                             }
@@ -1188,7 +1180,6 @@ fn BackupConfigDialog(
                                                     }
                                                     
                                                     div { class: "folder-selection-content",
-                                                        span { class: "folder-icon", "{get_folder_icon(folder)}" }
                                                         span { class: "folder-name", "{folder}" }
                                                         span { class: "folder-description", "{get_folder_description(folder)}" }
                                                         {if is_critical_folder(folder) {
@@ -1319,17 +1310,6 @@ fn is_world_data_folder(name: &str) -> bool {
     matches!(name, ".bobby" | "Distant_Horizons_server_data")
 }
 
-fn get_folder_icon(name: &str) -> &'static str {
-    match name {
-        "wynntils" => "🎯",
-        "config" => "⚙️", 
-        "mods" => "🧩",
-        ".bobby" => "🗺️",
-        "Distant_Horizons_server_data" => "🌄",
-        _ => "📁",
-    }
-}
-
 fn get_folder_description(name: &str) -> &'static str {
     match name {
         "wynntils" => "Wynntils mod settings and data",
@@ -1424,7 +1404,7 @@ fn RestoreConfirmDialog(
                     }}
                     
                     div { class: "warning-message",
-                        "⚠️ This will replace your current installation with the backup."
+                        "This will replace your current installation with the backup."
                     }
                     
                     {if let Some(backup) = backup {
@@ -1460,7 +1440,7 @@ fn RestoreConfirmDialog(
                     }}
                     
                     div { class: "safety-info",
-                        "💡 A safety backup will be created automatically before restoring."
+                        "A safety backup will be created automatically before restoring."
                     }
                 }
                 
