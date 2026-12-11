@@ -1,6 +1,6 @@
 use dioxus::prelude::*;
 use log::{debug, error};
- 
+
 // Helper function to get system memory
 fn get_system_memory() -> Option<i32> {
     #[cfg(target_os = "windows")]
@@ -58,7 +58,7 @@ fn get_system_memory() -> Option<i32> {
     // Default fallback
     None
 }
- 
+
 // Format memory value for display
 fn format_memory_display(memory_mb: i32) -> String {
     if memory_mb >= 1024 {
@@ -67,7 +67,7 @@ fn format_memory_display(memory_mb: i32) -> String {
         format!("{} MB", memory_mb)
     }
 }
- 
+
 #[component]
 pub fn PerformanceTab(
     memory_allocation: Signal<i32>,
@@ -222,7 +222,7 @@ let apply_memory = {
         _ => None
     };
     
- 
+
     rsx! {
         div { class: "performance-tab",
             h2 { "Performance Settings" }
@@ -274,23 +274,18 @@ style: {
 div { class: "memory-markers",
     div { 
         class: "memory-marker",
-        style: "left: 0%;",
         "1 GB"
     }
     div { 
         class: "memory-marker",
-        style: "left: 100%;",
         "8 GB"
     }
 }
                 }
- 
+
                  div { class: "memory-info-box",
-    style: "background-color: rgba(74, 144, 226, 0.2); border-left: 3px solid #4a90e2; padding: 10px; margin: 15px 0; border-radius: 4px;",
-    
-    p { 
-        style: "margin: 0; font-size: 0.9rem; color: rgba(255, 255, 255, 0.9);",
-        "⚠️ Important: Close the Minecraft Launcher before applying memory changes to ensure they take effect properly."
+    p {
+        "Important: Close the Minecraft Launcher before applying memory changes to ensure they take effect properly."
     }
 }
                 
@@ -332,4 +327,3 @@ div { class: "memory-markers",
         }
     }
 }
- 
