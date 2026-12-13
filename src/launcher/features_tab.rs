@@ -297,10 +297,8 @@ pub fn FeaturesTab(
         }
     };
     
-    // Button hover states
-    
-    // Features section expanded state
-    let mut features_expanded = use_signal(|| false);
+    // Open categories (by name; INCLUDED_KEY for the included components)
+    let expanded_categories = use_signal(Vec::<String>::new);
     
     // Find custom preset for the "Custom Configuration" card
     let custom_preset = presets_for_custom_check.iter().find(|p| p.id == "custom");
@@ -459,79 +457,38 @@ pub fn FeaturesTab(
                 "Customize individual features to create your perfect experience."
             }
 
-            div { class: "optional-features-wrapper",
-                // Centered expand/collapse button
-                button { 
-                    class: "expand-collapse-button",
-                    onclick: move |_| {
-                        let current_expanded = *features_expanded.read();
-                        features_expanded.set(!current_expanded);
-                    },
-                    
-                    if *features_expanded.read() {
-                        span { class: "button-icon collapse-icon", "▲" }
-                        "Collapse Features"
-                    } else {
-                        span { class: "button-icon expand-icon", "▼" }
-                        "Expand Features"
-                    }
-                }
-                
-                // Collapsible content
-                div { 
-                    class: if *features_expanded.read() {
-                        "optional-features-content expanded"
-                    } else {
-                        "optional-features-content"
-                    },
-                    
-                    // Search filter
-                    div { class: "feature-filter-container",
-                        input {
-                            class: "feature-filter",
-                            placeholder: "Search for features...",
-                            value: "{filter_text}",
-                            oninput: move |evt| filter_text.set(evt.value().clone()),
-                        }
-                        
-                        if !filter_text.read().is_empty() {
-                            button {
-                                class: "feature-filter-clear",
-                                onclick: move |_| filter_text.set(String::new()),
-                                "×"
-                            }
-                        }
-                    }
-                    
-                    // Features content
-                    {
-                        if let Some(manifest) = &universal_manifest_for_render {
-                            render_all_features_sections(
-                                manifest.clone(),
-                                enabled_features.clone(),
-                                filter_text.clone(),
-                                toggle_feature,
-                                project_info.read().clone().unwrap_or_default(),
-                            )
-                        } else {
-                            rsx! {
-                                div { class: "loading-container",
-                                    div { class: "loading-spinner" }
-                                    div { class: "loading-text", "Loading features..." }
-                                }
-                            }
+            {
+                if let Some(manifest) = &universal_manifest_for_render {
+                    render_all_features_sections(
+                        manifest.clone(),
+                        enabled_features.clone(),
+                        filter_text.clone(),
+                        expanded_categories,
+                        toggle_feature,
+                        project_info.read().clone().unwrap_or_default(),
+                    )
+                } else {
+                    rsx! {
+                        div { class: "loading-container",
+                            div { class: "loading-spinner" }
+                            div { class: "loading-text", "Loading features..." }
                         }
                     }
                 }
             }
-        } 
+        }
     }
 }
 
+/// Key used in `expanded_categories` for the included components.
+const INCLUDED_KEY: &str = "\u{0}included";
+
+/// Search field, Expand/Collapse all, and the categories with their feature cards.
 fn render_all_features_sections(
     manifest: UniversalManifest,
     enabled_features: Signal<Vec<String>>,
-    filter_text: Signal<String>,
+    mut filter_text: Signal<String>,
+    mut expanded_categories: Signal<Vec<String>>,
     toggle_feature: impl FnMut(String) + Clone + 'static,
     project_info: HashMap<String, ProjectInfo>,
 ) -> Element {
@@ -687,76 +644,53 @@ fn render_all_features_sections(
     
     debug!("Categories: {:?}", categories.keys().collect::<Vec<_>>());
     
-    // Rest of the function remains the same...
-    let mut included_expanded = use_signal(|| false);
-    let mut expanded_categories = use_signal(|| Vec::<String>::new());
-    
-    // Check for no results
     let no_results = categories.is_empty() && included_components.is_empty() && !filter.is_empty();
-    
-    if no_results {
-        return rsx! {
-            div { class: "no-search-results",
-                "No features found matching '{filter}'. Try a different search term."
-            }
-        };
-    }
-    
+
+    // Expand/Collapse all: every category plus the included components
+    let all_keys: Vec<String> = categories.keys().cloned()
+        .chain((!included_components.is_empty()).then(|| INCLUDED_KEY.to_string()))
+        .collect();
+    let all_expanded = !all_keys.is_empty()
+        && all_keys.iter().all(|k| expanded_categories.read().contains(k));
+    let included_expanded = expanded_categories.read().iter().any(|k| k == INCLUDED_KEY) || !filter.is_empty();
+
     rsx! {
-        div { class: "feature-categories",
-            // Included Features Section
-            if !included_components.is_empty() {
-                div { class: "feature-category",
-                    div { 
-                        class: "category-header",
-                        onclick: move |_| {
-                            included_expanded.with_mut(|expanded| *expanded = !*expanded);
-                        },
-                        
-                        div { class: "category-title-section",
-                            h3 { class: "category-name", "INCLUDED COMPONENTS" }
-                            span { class: "category-count included-count", 
-                                "{included_components.len()} included" 
-                            }
-                        }
-                        
-                        div { 
-                            class: if *included_expanded.read() {
-                                "category-toggle-indicator expanded"
-                            } else {
-                                "category-toggle-indicator"
-                            },
-                            "▼"
-                        }
-                    }
-                    
-                    div { 
-                        class: if *included_expanded.read() {
-                            "category-content expanded"
-                        } else {
-                            "category-content"
-                        },
-                        
-                        div { class: "feature-cards-grid",
-                            for component in included_components {
-                                {
-                                    rsx! {
-                                        div { 
-                                            class: "feature-card feature-included",
-                                            {feature_details(&component, project_info.get(&component.id))}
-                                            span {
-                                                class: "feature-toggle-button included-component",
-                                                "INCLUDED"
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
+        div { class: "features-toolbar",
+            div { class: "feature-filter-container",
+                input {
+                    class: "feature-filter",
+                    placeholder: "Search for features...",
+                    value: "{filter_text}",
+                    oninput: move |evt| filter_text.set(evt.value().clone()),
+                }
+                if !filter_text.read().is_empty() {
+                    button {
+                        class: "feature-filter-clear",
+                        onclick: move |_| filter_text.set(String::new()),
+                        "×"
                     }
                 }
             }
-            
+            button {
+                class: "text-button",
+                onclick: move |_| {
+                    if all_expanded {
+                        expanded_categories.set(Vec::new());
+                    } else {
+                        expanded_categories.set(all_keys.clone());
+                    }
+                },
+                if all_expanded { "Collapse all" } else { "Expand all" }
+            }
+        }
+
+        if no_results {
+            div { class: "no-search-results",
+                "No features found matching '{filter}'. Try a different search term."
+            }
+        }
+
+        div { class: "feature-categories",
             // Optional Features by Category
             for (category_name, components) in categories {
                 {
@@ -911,6 +845,65 @@ fn render_all_features_sections(
                                                         }
                                                     }
                                                 }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Included components last: nothing in them can be changed
+            if !included_components.is_empty() {
+                div { class: "feature-category",
+                    div { 
+                        class: "category-header",
+                        onclick: move |_| {
+                            expanded_categories.with_mut(|cats| {
+                                if cats.iter().any(|k| k == INCLUDED_KEY) {
+                                    cats.retain(|k| k != INCLUDED_KEY);
+                                } else {
+                                    cats.push(INCLUDED_KEY.to_string());
+                                }
+                            });
+                        },
+                        
+                        div { class: "category-title-section",
+                            h3 { class: "category-name", "INCLUDED COMPONENTS" }
+                            span { class: "category-count included-count", 
+                                "{included_components.len()} included" 
+                            }
+                        }
+                        
+                        div { 
+                            class: if included_expanded {
+                                "category-toggle-indicator expanded"
+                            } else {
+                                "category-toggle-indicator"
+                            },
+                            "▼"
+                        }
+                    }
+                    
+                    div { 
+                        class: if included_expanded {
+                            "category-content expanded"
+                        } else {
+                            "category-content"
+                        },
+                        
+                        div { class: "feature-cards-grid",
+                            for component in included_components {
+                                {
+                                    rsx! {
+                                        div { 
+                                            class: "feature-card feature-included",
+                                            {feature_details(&component, project_info.get(&component.id))}
+                                            span {
+                                                class: "feature-toggle-button included-component",
+                                                "INCLUDED"
                                             }
                                         }
                                     }
