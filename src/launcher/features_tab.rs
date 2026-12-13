@@ -306,17 +306,15 @@ pub fn FeaturesTab(
     let custom_preset = presets_for_custom_check.iter().find(|p| p.id == "custom");
     
     rsx! {
-        div { class: "features-tab",
-            // PRESETS section header
-            div { class: "section-divider with-title", 
+        section { class: "config-section features-tab", id: "section-presets",
+            div { class: "section-divider with-title",
                 span { class: "divider-title", "PRESETS" }
             }
-            
-            p { class: "section-description", 
+
+            p { class: "section-description",
                 "Choose a preset configuration or customize individual features below."
             }
-            
-            // Presets grid
+
             div { class: "presets-grid",
                 // Custom preset (no preset selected)
                 div { 
@@ -336,7 +334,10 @@ pub fn FeaturesTab(
                             String::new()
                         }
                     },
-                    onclick: move |_| {
+                    onclick: move |evt| {
+                        if selected_preset.peek().is_some() {
+                            crate::gui::fly_to_install(&evt, "green");
+                        }
                         apply_preset("custom".to_string());
                     },
                                     
@@ -401,7 +402,10 @@ pub fn FeaturesTab(
                                 } else {
                                     String::new()
                                 },
-                                onclick: move |_| {
+                                onclick: move |evt| {
+                                    if !is_selected {
+                                        crate::gui::fly_to_install(&evt, if has_trending { "gold" } else { "green" });
+                                    }
                                     apply_preset_clone(preset_id.clone());
                                 },
                                 
@@ -444,16 +448,18 @@ pub fn FeaturesTab(
                 }
             }
 
-            // FEATURES section
+        }
+
+        section { class: "config-section", id: "section-features",
+            div { class: "section-divider with-title",
+                span { class: "divider-title", "FEATURES" }
+            }
+
+            p { class: "section-description",
+                "Customize individual features to create your perfect experience."
+            }
+
             div { class: "optional-features-wrapper",
-                div { class: "section-divider with-title", 
-                    span { class: "divider-title", "FEATURES" }
-                }
-                
-                p { class: "section-description", 
-                    "Customize individual features to create your perfect experience."
-                }
-                                
                 // Centered expand/collapse button
                 button { 
                     class: "expand-collapse-button",
@@ -740,7 +746,7 @@ fn render_all_features_sections(
                                             {feature_details(&component, project_info.get(&component.id))}
                                             span {
                                                 class: "feature-toggle-button included-component",
-                                                "Included"
+                                                "INCLUDED"
                                             }
                                         }
                                     }
@@ -793,14 +799,21 @@ fn render_all_features_sections(
                                     
                                     rsx! {
                                         button {
+                                            // Shows the category's state; clicking enables all, or disables all when all are on
                                             class: if are_all_enabled {
-                                                "category-toggle-all toggle-disable"
+                                                "category-toggle-all enabled"
+                                            } else if enabled_count > 0 {
+                                                "category-toggle-all partial"
                                             } else {
-                                                "category-toggle-all toggle-enable"
+                                                "category-toggle-all disabled"
                                             },
+                                            title: if are_all_enabled { "Click to disable all" } else { "Click to enable all" },
                                             onclick: move |evt| {
                                                 // Stop propagation to prevent header's click handler
                                                 evt.stop_propagation();
+                                                if !are_all_enabled {
+                                                    crate::gui::fly_to_install(&evt, "green");
+                                                }
                                                 
                                                 // Toggle all in category (excluding default/included)
                                                 enabled_features.with_mut(|features| {
@@ -823,11 +836,11 @@ fn render_all_features_sections(
                                             },
                                             
                                             if are_all_enabled {
-                                                "Disable All"
+                                                "ENABLED"
                                             } else if enabled_count > 0 {
-                                                "Enable All"
+                                                "PARTIAL"
                                             } else {
-                                                "Enable All"
+                                                "DISABLED"
                                             }
                                         }
                                     }
@@ -874,7 +887,7 @@ fn render_all_features_sections(
                                                     if component.id == "default" || !component.optional {
                                                         span {
                                                             class: "feature-toggle-button enabled default-component",
-                                                            "Included"
+                                                            "INCLUDED"
                                                         }
                                                     } else {
                                                         label {
@@ -883,14 +896,17 @@ fn render_all_features_sections(
                                                             } else {
                                                                 "feature-toggle-button disabled"
                                                             },
-                                                            onclick: move |_| {
+                                                            onclick: move |evt| {
+                                                                if !is_enabled {
+                                                                    crate::gui::fly_to_install(&evt, "green");
+                                                                }
                                                                 toggle_func(component_id.clone());
                                                             },
-                                                            
+
                                                             if is_enabled {
-                                                                "Enabled"
+                                                                "ENABLED"
                                                             } else {
-                                                                "Disabled"
+                                                                "DISABLED"
                                                             }
                                                         }
                                                     }
@@ -924,6 +940,8 @@ fn feature_details(component: &ModComponent, info: Option<&ProjectInfo>) -> Elem
     rsx! {
         if let Some(icon) = icon {
             img { class: "feature-icon", src: "{icon}", alt: "" }
+        } else {
+            div { class: "feature-icon" }
         }
         div { class: "feature-info",
             div { class: "feature-title-row",
