@@ -1257,7 +1257,7 @@ let metadata = BackupMetadata {
         }
     }
 
-    pub async fn install_or_update_with_progress<F: FnMut() + Clone>(
+    pub async fn install_or_update_with_progress<F: FnMut(crate::InstallProgress) + Clone>(
         &self, 
         http_client: &CachedHttpClient,
         progress_callback: F
@@ -1392,7 +1392,7 @@ let metadata = BackupMetadata {
     }
 
     pub async fn install_or_update(&self, http_client: &CachedHttpClient) -> Result<(), String> {
-        self.install_or_update_with_progress(http_client, || {}).await?;
+        self.install_or_update_with_progress(http_client, |_| {}).await?;
         Ok(())
     }
     
