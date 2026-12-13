@@ -545,7 +545,7 @@ struct Loader {
 }
 
 impl Loader {
-    async fn download(&self, root: &Path, _: &str, http_client: &CachedHttpClient) -> PathBuf {
+    async fn download(&self, root: &Path, _: &str, http_client: &CachedHttpClient) -> Result<PathBuf, String> {
         match self.r#type.as_str() {
             "fabric" => {
                 download_loader_json(
@@ -571,7 +571,7 @@ impl Loader {
                 )
                 .await
             }
-            _ => panic!("Unsupported loader '{}'!", self.r#type.as_str()),
+            other => Err(format!("Unsupported loader '{}'", other)),
         }
     }
 }
@@ -765,6 +765,17 @@ pub struct FailedItem {
     pub error: String,
 }
 
+/// What the installer reports while installing, so the window can show progress.
+#[derive(Debug, Clone)]
+pub enum InstallProgress {
+    /// Number of files that are about to be downloaded.
+    Total(usize),
+    /// One file finished downloading (or failed and was skipped).
+    Item(String),
+    /// One of the finishing steps after the downloads.
+    Step(&'static str),
+}
+
 #[derive(Debug)]
 enum LauncherProfileError {
     IoError(std::io::Error),
@@ -859,21 +870,22 @@ async fn download_loader_json(
     loader_name: &str,
     root: &Path,
     http_client: &CachedHttpClient,
-) -> PathBuf {
+) -> Result<PathBuf, String> {
     let loader_path = root.join(Path::new(&format!("versions/{}", &loader_name)));
     if loader_path
         .join(Path::new(&format!("{}.json", &loader_name)))
         .exists()
     {
-        return PathBuf::new();
+        return Ok(PathBuf::new());
     }
+    // A network error here is reported to the user instead of crashing the installer
     let resp = http_client
         .get_async(url)
         .await
-        .expect("Failed to download loader!")
+        .map_err(|e| format!("Failed to download the mod loader ({}): {}", loader_name, e))?
         .text()
         .await
-        .unwrap();
+        .map_err(|e| format!("Failed to read the mod loader ({}): {}", loader_name, e))?;
     fs::create_dir_all(&loader_path).expect("Failed to create loader directory");
     fs::write(
         loader_path.join(Path::new(&format!("{}.json", &loader_name))),
@@ -885,7 +897,7 @@ async fn download_loader_json(
         "",
     )
     .expect("Failed to write loader dummy jar");
-    loader_path
+    Ok(loader_path)
 }
 
 async fn download_from_ddl<T: Downloadable + Debug>(
@@ -1484,7 +1496,7 @@ macro_rules! validate_item_path {
     };
 }
 
-async fn download_helper<T: Downloadable + Debug, F: FnMut() + Clone>(
+async fn download_helper<T: Downloadable + Debug, F: FnMut(InstallProgress) + Clone>(
     items: Vec<T>,
     enabled_features: &Vec<String>,
     modpack_root: &Path,
@@ -1517,7 +1529,7 @@ async fn download_helper<T: Downloadable + Debug, F: FnMut() + Clone>(
             let download_result = item
                 .download(modpack_root, loader_type, http_client)
                 .await;
-            (progress_callback.clone())();
+            (progress_callback.clone())(InstallProgress::Item(item.get_name().to_owned()));
             let path = download_result?;
             Ok(T::new(
                 item.get_name().to_owned(),
@@ -1681,7 +1693,7 @@ fn resolve_dependencies(
 
 // In src/main.rs - Update the install function's feature resolution section
 
-async fn install<F: FnMut() + Clone>(installer_profile: &InstallerProfile, progress_callback: F) -> Result<Vec<FailedItem>, String> {
+async fn install<F: FnMut(InstallProgress) + Clone>(installer_profile: &InstallerProfile, mut progress_callback: F) -> Result<Vec<FailedItem>, String> {
     info!("Installing modpack");
     
     // Get the universal manifest to properly determine what should be installed
@@ -1750,90 +1762,8 @@ async fn install<F: FnMut() + Clone>(installer_profile: &InstallerProfile, progr
     
     debug!("Final enabled features list: {:?}", effective_enabled_features);
     
-    // UPDATED: Calculate weighted progress points based on expected time/complexity
-    let total_progress_points;
-    let mut download_counts = (0, 0, 0, 0, 0); // (mods, shaders, resources, includes, remote_includes)
-    
     let is_update = installer_profile.installed;
-    
-    // Count what will be downloaded
-    for mod_item in &installer_profile.manifest.mods {
-        let should_include = mod_item.id == "default" || effective_enabled_features.contains(&mod_item.id);
-        let needs_download = should_include && mod_item.path.is_none();
-        if needs_download {
-            download_counts.0 += 1;
-        }
-    }
-    
-    for shader in &installer_profile.manifest.shaderpacks {
-        let should_include = shader.id == "default" || effective_enabled_features.contains(&shader.id);
-        let needs_download = should_include && shader.path.is_none();
-        if needs_download {
-            download_counts.1 += 1;
-        }
-    }
-    
-    for resource in &installer_profile.manifest.resourcepacks {
-        let should_include = resource.id == "default" || effective_enabled_features.contains(&resource.id);
-        let needs_download = should_include && resource.path.is_none();
-        if needs_download {
-            download_counts.2 += 1;
-        }
-    }
-    
-    for include in &installer_profile.manifest.include {
-        let should_include = if include.id.is_empty() || include.id == "default" {
-            true
-        } else if !include.optional {
-            true
-        } else {
-            effective_enabled_features.contains(&include.id)
-        };
-        
-        if should_include {
-            download_counts.3 += 1;
-        }
-    }
-    
-    if let Some(remote_includes) = &installer_profile.manifest.remote_include {
-        for remote in remote_includes {
-            let should_include = if remote.id == "default" {
-                true
-            } else if !remote.optional {
-                true
-            } else {
-                effective_enabled_features.contains(&remote.id)
-            };
-            
-            if should_include {
-                download_counts.4 += 1;
-            }
-        }
-    }
-    
-    // WEIGHT CALCULATION: Assign points based on typical download time/complexity
-    // Fast downloads (mods/shaders/resources): 1 point each
-    // Medium downloads (includes): 5 points each  
-    // Slow downloads (remote includes): 15 points each
-    // Overhead tasks: 2 points each
-    
-    let mod_points = download_counts.0 * 1;
-    let shader_points = download_counts.1 * 1;
-    let resource_points = download_counts.2 * 1;
-    let include_points = download_counts.3 * 5;
-    let remote_include_points = download_counts.4 * 15;
-    let overhead_points = 4 * 2; // 4 overhead tasks * 2 points each
-    
-    total_progress_points = mod_points + shader_points + resource_points + include_points + remote_include_points + overhead_points;
-    
-    debug!("Progress weighting: Mods({}*1={}), Shaders({}*1={}), Resources({}*1={}), Includes({}*5={}), Remote({}*15={}), Overhead(4*2=8), Total: {}", 
-           download_counts.0, mod_points,
-           download_counts.1, shader_points, 
-           download_counts.2, resource_points,
-           download_counts.3, include_points,
-           download_counts.4, remote_include_points,
-           total_progress_points);
-    
+
     let modpack_root = &get_modpack_root(
         installer_profile
             .launcher
@@ -1874,6 +1804,25 @@ async fn install<F: FnMut() + Clone>(installer_profile: &InstallerProfile, progr
         }
     }
     
+    // Count the files that will actually be downloaded, so progress moves one
+    // file at a time (the same conditions as download_helper and the loops below)
+    let skip = |id: &str| is_update && ignore_update_items.contains(id);
+    let wanted = |id: &str| id == "default" || effective_enabled_features.iter().any(|f| f == id);
+    let mut download_count = 0;
+    download_count += manifest.mods.iter().filter(|m| m.path.is_none() && wanted(&m.id) && !skip(&m.id)).count();
+    download_count += manifest.shaderpacks.iter().filter(|m| m.path.is_none() && wanted(&m.id) && !skip(&m.id)).count();
+    download_count += manifest.resourcepacks.iter().filter(|m| m.path.is_none() && wanted(&m.id) && !skip(&m.id)).count();
+    download_count += manifest.include.iter()
+        .filter(|i| !skip(&i.id) && (i.id.is_empty() || !i.optional || wanted(&i.id)))
+        .count();
+    if let Some(remote_includes) = &manifest.remote_include {
+        download_count += remote_includes.iter()
+            .filter(|r| !skip(&r.id) && (!r.optional || wanted(&r.id)))
+            .count();
+    }
+    debug!("{} files to download", download_count);
+    progress_callback(InstallProgress::Total(download_count));
+
     let loader_future = match installer_profile.launcher.as_ref().unwrap() {
         Launcher::Vanilla(_) => Some(manifest.loader.download(
             &minecraft_folder,
@@ -1883,35 +1832,13 @@ async fn install<F: FnMut() + Clone>(installer_profile: &InstallerProfile, progr
         Launcher::MultiMC(_) | Launcher::Folder(_) => None,
     };
     
-    // UPDATED: Create weighted progress tracker
-    let current_progress = std::sync::Arc::new(std::sync::Mutex::new(0));
-    
-    // Create different progress callbacks for different operation types
-    let create_weighted_callback = |weight: i32| {
-        let current_progress = current_progress.clone();
-        let mut main_callback = progress_callback.clone();
-        let total = total_progress_points;
-        
-        move || {
-            if let Ok(mut progress) = current_progress.lock() {
-                *progress += weight;
-                let current = *progress;
-                let percentage = if total > 0 { (current * 100) / total } else { 0 };
-                debug!("Weighted progress: +{} points, now {}/{} ({}%)", weight, current, total, percentage);
-            }
-            main_callback();
-        }
+    // One tick per finished file
+    let mut tick = {
+        let mut callback = progress_callback.clone();
+        move |name: &str| callback(InstallProgress::Item(name.to_string()))
     };
-    
-    // Different callbacks for different operation types
-    let mod_callback = create_weighted_callback(1);      // 1 point per mod
-    let shader_callback = create_weighted_callback(1);   // 1 point per shader
-    let resource_callback = create_weighted_callback(1); // 1 point per resource
-    let mut include_callback = create_weighted_callback(5);  // 5 points per include
-    let mut remote_callback = create_weighted_callback(15);  // 15 points per remote include
-    let mut overhead_callback = create_weighted_callback(2); // 2 points per overhead task
-    
-    debug!("Starting downloads with weighted progress...");
+
+    debug!("Starting downloads");
     
     // Collects every item that failed to download across all categories, so a
     // single dead link doesn't abort the whole installation. Written out to
@@ -1925,7 +1852,7 @@ async fn install<F: FnMut() + Clone>(installer_profile: &InstallerProfile, progr
         modpack_root.as_path(),
         &manifest.loader.r#type,
         http_client,
-        mod_callback,
+        progress_callback.clone(),
         is_update,
         &ignore_update_items,
         "mod",
@@ -1943,7 +1870,7 @@ async fn install<F: FnMut() + Clone>(installer_profile: &InstallerProfile, progr
         modpack_root.as_path(),
         &manifest.loader.r#type,
         http_client,
-        shader_callback,
+        progress_callback.clone(),
         is_update,
         &ignore_update_items,
         "shaderpack",
@@ -1961,7 +1888,7 @@ async fn install<F: FnMut() + Clone>(installer_profile: &InstallerProfile, progr
         modpack_root.as_path(),
         &manifest.loader.r#type,
         http_client,
-        resource_callback,
+        progress_callback.clone(),
         is_update,
         &ignore_update_items,
         "resourcepack",
@@ -1975,7 +1902,7 @@ async fn install<F: FnMut() + Clone>(installer_profile: &InstallerProfile, progr
     
     let mut included_files: HashMap<String, crate::Included> = HashMap::new();
     
-    // Handle regular includes with weighted progress
+    // Regular includes
     if !manifest.include.is_empty() {
         debug!("Processing {} includes from manifest", manifest.include.len());
         
@@ -1998,7 +1925,7 @@ async fn install<F: FnMut() + Clone>(installer_profile: &InstallerProfile, progr
                 continue;
             }
         
-            debug!("Processing include: {} (weight: 5 points)", inc.id);
+            debug!("Processing include: {}", inc.id);
             
             let github_url = format!(
                 "https://raw.githubusercontent.com/Wynncraft-Overhaul/majestic-overhaul/master/{}",
@@ -2021,6 +1948,7 @@ async fn install<F: FnMut() + Clone>(installer_profile: &InstallerProfile, progr
                 if let Some(parent) = target_path.parent() {
                     if let Err(e) = fs::create_dir_all(parent) {
                         error!("Failed to create directory for include {}: {}", inc.location, e);
+                        tick(&inc.location);
                         continue;
                     }
                 }
@@ -2040,7 +1968,7 @@ async fn install<F: FnMut() + Clone>(installer_profile: &InstallerProfile, progr
                                                     files: vec![target_path.to_string_lossy().to_string()],
                                                 }
                                             );
-                                            include_callback(); // +5 points
+                                            tick(&inc.location);
                                         },
                                         Err(e) => {
                                             error!("Failed to write include file {}: {}", inc.location, e);
@@ -2049,6 +1977,7 @@ async fn install<F: FnMut() + Clone>(installer_profile: &InstallerProfile, progr
                                                 name: inc.location.clone(),
                                                 error: format!("Failed to write file: {}", e),
                                             });
+                                            tick(&inc.location);
                                         }
                                     }
                                 },
@@ -2059,6 +1988,7 @@ async fn install<F: FnMut() + Clone>(installer_profile: &InstallerProfile, progr
                                         name: inc.location.clone(),
                                         error: format!("Failed to read response: {}", e),
                                     });
+                                    tick(&inc.location);
                                 }
                             }
                         } else {
@@ -2068,6 +1998,7 @@ async fn install<F: FnMut() + Clone>(installer_profile: &InstallerProfile, progr
                                 name: inc.location.clone(),
                                 error: format!("HTTP {}", response.status()),
                             });
+                            tick(&inc.location);
                         }
                     },
                     Err(e) => {
@@ -2077,6 +2008,7 @@ async fn install<F: FnMut() + Clone>(installer_profile: &InstallerProfile, progr
                             name: inc.location.clone(),
                             error: e.to_string(),
                         });
+                        tick(&inc.location);
                     }
                 }
             } else if is_directory {
@@ -2087,6 +2019,7 @@ async fn install<F: FnMut() + Clone>(installer_profile: &InstallerProfile, progr
                         name: inc.location.clone(),
                         error: format!("Failed to create directory: {}", e),
                     });
+                    tick(&inc.location);
                     continue;
                 }
                 
@@ -2105,7 +2038,7 @@ async fn install<F: FnMut() + Clone>(installer_profile: &InstallerProfile, progr
                                 files,
                             }
                         );
-                        include_callback(); // +5 points
+                        tick(&inc.location);
                     },
                     Err(e) => {
                         error!("Failed to download include directory {}: {}", inc.location, e);
@@ -2114,14 +2047,14 @@ async fn install<F: FnMut() + Clone>(installer_profile: &InstallerProfile, progr
                             name: inc.location.clone(),
                             error: e.to_string(),
                         });
+                        tick(&inc.location);
                     }
                 }
             }
         }
     }
     
-    // Handle remote includes with weighted progress (highest weight!)
-    // Handle remote includes with weighted progress (highest weight!)
+    // Remote includes
     if let Some(remote_includes) = &manifest.remote_include {
         debug!("Processing {} remote includes from manifest", remote_includes.len());
         
@@ -2145,7 +2078,7 @@ async fn install<F: FnMut() + Clone>(installer_profile: &InstallerProfile, progr
             }
             
             let name = remote.name.clone().unwrap_or_else(|| remote.id.clone());
-            debug!("Processing remote include: {} (weight: 15 points)", name);
+            debug!("Processing remote include: {}", name);
             
             let target_path = if let Some(path) = &remote.path {
                 modpack_root.join(path)
@@ -2163,7 +2096,7 @@ async fn install<F: FnMut() + Clone>(installer_profile: &InstallerProfile, progr
                             files,
                         }
                     );
-                    remote_callback(); // +15 points - BIG progress jump here!
+                    tick(&name);
                 },
                 Err(e) => {
                     error!("Failed to download remote include {}: {:?}", name, e);
@@ -2172,18 +2105,15 @@ async fn install<F: FnMut() + Clone>(installer_profile: &InstallerProfile, progr
                         name: name.clone(),
                         error: format!("{:?}", e),
                     });
-                    // Still count the progress weight for this item so the
-                    // bar doesn't stall waiting on a file that will never load.
-                    remote_callback();
+                    // Still count it so the bar doesn't stall on a file that will never load
+                    tick(&name);
                 }
             }
         }
     }
 
-    // Handle overhead tasks with weighted progress
-    debug!("Starting overhead tasks (2 points each)");
-
     // Save local manifest
+    progress_callback(InstallProgress::Step("Saving installation files..."));
     let local_manifest = crate::Manifest {
         mods: mods_w_path,
         shaderpacks: shaderpacks_w_path,
@@ -2213,9 +2143,8 @@ async fn install<F: FnMut() + Clone>(installer_profile: &InstallerProfile, progr
     )
     .expect("Failed to save a local copy of 'manifest.json'!");
 
-    overhead_callback(); // +2 points
-
     // Download icon if needed
+    progress_callback(InstallProgress::Step("Creating launcher profile..."));
     let icon_img = if manifest.icon {
         let icon_url = "https://raw.githubusercontent.com/Wynncraft-Overhaul/installer/master/src/assets/icon.png";
         match http_client.get_async(icon_url).await {
@@ -2254,8 +2183,6 @@ async fn install<F: FnMut() + Clone>(installer_profile: &InstallerProfile, progr
         None
     };
 
-    overhead_callback(); // +2 points
-
     match create_launcher_profile(installer_profile, icon_img) {
         Ok(_) => {
             debug!("Launcher profile created successfully");
@@ -2263,13 +2190,10 @@ async fn install<F: FnMut() + Clone>(installer_profile: &InstallerProfile, progr
         Err(e) => return Err(e.to_string()),
     };
 
-    overhead_callback(); // +2 points
-
-    if loader_future.is_some() {
-        loader_future.unwrap().await;
+    if let Some(loader_future) = loader_future {
+        progress_callback(InstallProgress::Step("Installing mod loader..."));
+        loader_future.await?;
     }
-
-    overhead_callback(); // +2 points - FINAL
 
     debug!("All installation tasks completed");
 
@@ -2366,7 +2290,7 @@ fn remove_old_items<T: Downloadable + PartialEq + Clone + Debug>(
 
 // Why haven't I split this into multiple files? That's a good question. I forgot, and I can't be bothered to do it now.
 // TODO(Split project into multiple files to improve maintainability)
-async fn update<F: FnMut() + Clone>(installer_profile: &InstallerProfile, progress_callback: F)-> Result<Vec<FailedItem>, String> {
+async fn update<F: FnMut(InstallProgress) + Clone>(installer_profile: &InstallerProfile, progress_callback: F)-> Result<Vec<FailedItem>, String> {
     info!("Updating modpack");
     debug!("installer_profile = {installer_profile:#?}");
     let local_manifest: Manifest = match fs::read_to_string(
