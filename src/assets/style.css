@@ -617,10 +617,6 @@ img.browse-result-icon {
     margin-top: 28px;
 }
 
-.wizard-section.minecraft-info {
-    margin: 28px 0 20px;
-    padding: 20px;
-}
 
 /* ---------- Installation page ---------- */
 
@@ -786,22 +782,6 @@ img.browse-result-icon {
     z-index: 2;
 }
 
-.expand-collapse-button {
-    align-items: center;
-    cursor: pointer;
-    display: flex;
-    font-family: "HEADER_FONT";
-    font-size: 1.1rem;
-    font-weight: 600;
-    justify-content: center;
-    letter-spacing: 1.5px;
-    margin: 20px auto 24px;
-    min-width: 250px;
-    overflow: hidden;
-    padding: 16px 36px;
-    position: relative;
-    width: fit-content;
-}
 
 .feature-authors {
     font-size: 0.85rem;
@@ -910,27 +890,9 @@ img.browse-result-icon {
     width: 100%;
 }
 
-.optional-features-content {
-    max-height: none;
-    overflow: visible;
-    padding: 0;
-}
 
-.optional-features-wrapper {
-    margin: 8px auto 32px;
-    max-width: 1200px;
-    padding: 8px 0 20px;
-}
 
-.button-icon.collapse-icon {
-    font-size: 18px;
-    margin-right: 8px;
-}
 
-.button-icon.expand-icon {
-    font-size: 18px;
-    margin-right: 8px;
-}
 
 .category-content.expanded {
     max-height: none;
@@ -1003,9 +965,6 @@ img.browse-result-icon {
     text-align: center;
 }
 
-.optional-features-content.expanded {
-    padding: 20px 0;
-}
 
 /* ---------- Browse ---------- */
 
@@ -2555,7 +2514,6 @@ input {
 }
 
 /* Collapsed sections take no space */
-.optional-features-content:not(.expanded),
 .category-content:not(.expanded) {
     display: none;
 }
@@ -2614,12 +2572,10 @@ input {
 .modal-content,
 .backup-expanded-section,
 .browse-added,
-.minecraft-info,
 .progress-container,
 .error-syntax-container,
 .dropdown-content,
-.wizard-content,
-.optional-features-wrapper {
+.wizard-content {
     background: var(--s1);
 }
 
@@ -2742,11 +2698,8 @@ input {
 .suggestion-chip,
 .view-all-button,
 .memory-apply-button,
-.expand-collapse-button,
 .nav-tab,
-.close-button,
 .cancel-button,
-.footer-tab,
 .preset-features-count {
     background: var(--btn);
     color: var(--text);
@@ -2840,7 +2793,7 @@ input {
 .success-close,
 .modal-close,
 .feature-filter-clear,
-.footer-back {
+.close-button {
     background: none;
     border: none;
     color: var(--text-2);
@@ -2850,7 +2803,7 @@ input {
 .success-close:hover,
 .modal-close:hover,
 .feature-filter-clear:hover,
-.footer-back:hover {
+.close-button:hover {
     color: var(--text);
 }
 
@@ -3286,15 +3239,102 @@ button,
 
 /* ---------- New installation wizard ---------- */
 
+/* Close X sits in the header without a box, top-left */
 .wizard-header .close-button {
+    position: absolute;
     left: 16px;
     right: auto;
     top: 50%;
+    width: 32px;
+    height: 32px;
     margin-top: -16px;
+    padding: 0;
+    font-size: 1.8rem;
+    line-height: 1;
 }
 
+/* Less padding, so the wizard fits without scrolling */
+.wizard-header {
+    padding: 12px 24px;
+}
+
+.wizard-content {
+    max-height: none;
+    padding: 16px 24px;
+}
+
+.wizard-section,
+.wizard-section + .wizard-section {
+    margin-top: 16px;
+}
+
+.wizard-content > .wizard-section:first-of-type {
+    margin-top: 0;
+}
+
+.wizard-section h3 {
+    margin: 0 0 8px;
+}
+
+.form-group {
+    margin-bottom: 8px;
+}
+
+.suggested-names {
+    margin-top: 8px;
+}
+
+.location-option {
+    padding: 8px 12px;
+}
+
+.installation-wizard {
+    max-width: 680px;
+    max-height: 92vh;
+}
+
+/* Footer: Minecraft and loader on the left, Create on the right */
 .wizard-footer {
-    justify-content: center;
+    justify-content: space-between;
+    padding: 12px 24px;
+}
+
+.wizard-footer-info {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 24px;
+    row-gap: 4px;
+    min-width: 0;
+}
+
+.wizard-footer-info .info-item {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    white-space: nowrap;
+    text-align: left;
+}
+
+.wizard-footer .create-button {
+    flex-shrink: 0;
+    min-width: 0;
+    padding: 12px 24px;
+    font-size: 1.2rem;
+    white-space: nowrap;
+}
+
+.wizard-footer-info .info-label {
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.wizard-footer-info .info-description {
+    flex-basis: 100%;
+    font-size: 0.8rem;
+    color: var(--text-3);
 }
 
 /* ---------- Installation page ---------- */
@@ -3313,7 +3353,7 @@ button,
     padding: 16px 40px 40px 112px;
 }
 
-/* Sidebar with the three sections of the configure page */
+/* Sidebar: back, the three sections of the configure page, Performance and Settings */
 .config-sidebar {
     position: fixed;
     top: 0;
@@ -3351,6 +3391,27 @@ button,
     background: var(--green-tint);
 }
 
+.sidebar-button.page-performance.active {
+    color: var(--red);
+    background: var(--red-tint);
+}
+
+.sidebar-button.page-settings.active {
+    color: var(--blue);
+    background: var(--blue-tint);
+}
+
+.sidebar-back {
+    color: var(--text-2);
+}
+
+.sidebar-divider {
+    width: 32px;
+    height: var(--pb);
+    margin: 4px 0;
+    background: var(--line);
+}
+
 /* Installation name at the very top, then the page title */
 .installation-title {
     margin: 0 0 8px;
@@ -3373,38 +3434,6 @@ button,
 
 .config-section .section-divider.with-title {
     margin-top: 32px;
-}
-
-/* Footer: back arrow, Performance and Settings on the left */
-.footer-nav {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-.footer-back {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 44px;
-    height: 44px;
-    padding: 0;
-    margin-right: 8px;
-    cursor: pointer;
-}
-
-.footer-tab {
-    position: relative;
-    padding: 8px 16px;
-    font-size: 0.9rem;
-}
-
-.footer-tab.tab-performance.active {
-    background: var(--red-fill);
-}
-
-.footer-tab.tab-settings.active {
-    background: var(--blue-fill);
 }
 
 /* Every state of the Install button has the same size */
@@ -3611,6 +3640,135 @@ button,
     margin: 0 0 16px;
 }
 
+/* ---------- Features: search and Expand all above the categories ---------- */
+
+.features-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.features-toolbar .feature-filter-container {
+    flex: 1;
+    margin: 0;
+}
+
+.feature-categories {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.feature-categories .feature-category {
+    margin: 0;
+}
+
+/* A button that is just text */
+.text-button {
+    padding: 4px 0;
+    background: none;
+    border: none;
+    color: var(--text-2);
+    font-size: 0.9rem;
+    white-space: nowrap;
+}
+
+.text-button:hover {
+    color: var(--text);
+    text-decoration: underline;
+}
+
+/* ---------- Update warning dialog ---------- */
+
+.update-warning-dialog {
+    display: flex;
+    flex-direction: column;
+    width: 520px;
+    max-width: 90vw;
+    max-height: 85vh;
+}
+
+.update-warning-dialog .modal-content {
+    overflow-y: auto;
+    padding: 16px 20px;
+}
+
+.update-warning-dialog .warning-message {
+    display: block;
+    margin: 0;
+    padding: 16px;
+    font-weight: normal;
+    text-align: left;
+}
+
+.update-warning-dialog .warning-message p {
+    margin: 0 0 8px;
+}
+
+.protection-steps {
+    list-style: none;
+    margin: 8px 0 16px;
+    padding: 0;
+}
+
+.protection-steps li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 0;
+}
+
+.protection-steps li:last-child {
+    border-bottom: none;
+}
+
+.update-warning-dialog .warning-note {
+    margin: 0;
+    padding: 12px;
+}
+
+.update-warning-dialog .warning-note p {
+    margin: 0;
+    font-size: 0.9rem;
+}
+
+/* All three buttons the same size, Cancel first */
+.update-warning-dialog .modal-footer button {
+    order: 0;
+    min-width: 0;
+    padding: 8px 16px;
+    font-family: "REGULAR_FONT";
+    font-size: 0.9rem;
+    letter-spacing: 0.05em;
+}
+
+/* ---------- Cursors ---------- */
+
+.installation-card {
+    cursor: default;
+}
+
+.browse-add-button,
+.memory-apply-button,
+.main-install-button {
+    cursor: pointer;
+}
+
+.feature-filter-container .feature-filter {
+    cursor: text;
+}
+
+/* ---------- Text ---------- */
+
+/* Titles get their own layer so Windows smooths them in grey instead of
+   red/blue sub-pixels (which showed as coloured fringes on the pixel font) */
+h1, h2, h3, h4, h5,
+[class*="title"],
+.category-name {
+    will-change: transform;
+}
+
 
 /* ========== 4. Pixel-art outlines ==========
 
@@ -3628,7 +3786,7 @@ button,
 /* Notch size: small (buttons, badges), medium (cards, notices), large (panels).
    Zero specificity, so the outline colours below always win. */
 :where(
-    button:not(.modal-close, .error-close, .success-close, .feature-filter-clear, .dropdown-item, .footer-back),
+    button:not(.modal-close, .error-close, .success-close, .feature-filter-clear, .dropdown-item, .close-button, .text-button),
     .nav-tab, .footer-action-button, .feature-toggle-button, .category-count,
     .trending-badge, .update-badge, .preset-features-count, .changelog-version,
     .folder-badge, .backup-type-badge) {
@@ -3640,29 +3798,29 @@ button,
     .success-notification, .warning-message, .warning-note, .reset-cache-warning,
     .apply-success-message, .rename-error, .no-search-results, .no-backups-mini,
     .advanced-option, .backup-item-mini, .backup-mode-option, .folder-selection-item,
-    .minecraft-info, .preset-card, .installation-card, .progress-warning, .memory-info-box,
+    .preset-card, .installation-card, .progress-warning, .memory-info-box,
     .complete-backup-preview, .backup-bulk-actions, .backup-details-mini) {
     --pn: 6px;
     --pc: var(--line);
 }
 
-:where(.feature-category, .optional-features-wrapper, .browse-added, .settings-section,
-    .performance-section, .backup-expanded-section, .changelog-container, .changelog-entry,
-    .stats-container, .safety-info, .installation-wizard, .modal-container,
-    .progress-container, .error-syntax-container) {
+:where(.feature-category, .browse-added, .settings-section, .performance-section,
+    .backup-expanded-section, .changelog-container, .changelog-entry, .stats-container,
+    .safety-info, .installation-wizard, .modal-container, .progress-container,
+    .error-syntax-container) {
     --pn: 8px;
     --pc: var(--line);
 }
 
 /* Outline colours */
 :where(
-    button:not(.modal-close, .error-close, .success-close, .feature-filter-clear, .dropdown-item, .footer-back),
+    button:not(.modal-close, .error-close, .success-close, .feature-filter-clear, .dropdown-item, .close-button, .text-button),
     .nav-tab, .feature-toggle-button) {
     --pc: var(--btn-line);
 }
 
 :where(
-    button:not(.modal-close, .error-close, .success-close, .feature-filter-clear, .dropdown-item, .footer-back),
+    button:not(.modal-close, .error-close, .success-close, .feature-filter-clear, .dropdown-item, .close-button, .text-button),
     .nav-tab, .feature-toggle-button):hover:not(:disabled) {
     --pc: var(--line-hi);
 }
@@ -3685,8 +3843,7 @@ button,
 .feature-category,
 .settings-section,
 .performance-section,
-.browse-added,
-.optional-features-wrapper {
+.browse-added {
     --pc: var(--green-dim);
 }
 
@@ -3735,7 +3892,7 @@ button,
 .update-badge,
 .folder-badge.world-data,
 .backup-type-badge.pre-install,
-.footer-tab.tab-settings.active {
+.sidebar-button.page-settings.active {
     --pc: var(--blue);
 }
 
@@ -3764,7 +3921,7 @@ button,
 .error-notification,
 .rename-error,
 .error-syntax-container,
-.footer-tab.tab-performance.active {
+.sidebar-button.page-performance.active {
     --pc: var(--red);
 }
 
@@ -3794,8 +3951,7 @@ button,
 .open-folder-button:hover:not(:disabled),
 .restore-button-mini:hover:not(:disabled),
 .restore-confirm-button:hover:not(:disabled),
-.secondary-button:hover:not(:disabled),
-.footer-tab.tab-settings.active:hover:not(:disabled) {
+.secondary-button:hover:not(:disabled) {
     --pc: var(--blue-hi);
 }
 
@@ -3811,45 +3967,42 @@ button,
 }
 
 .delete-button:hover:not(:disabled),
-.delete-backup-button-mini:hover:not(:disabled),
-.footer-tab.tab-performance.active:hover:not(:disabled) {
+.delete-backup-button-mini:hover:not(:disabled) {
     --pc: var(--red-hi);
 }
 
 /* Zero specificity, so elements positioned absolute/fixed above keep that */
 :where(
-    button:not(.modal-close, .error-close, .success-close, .feature-filter-clear, .dropdown-item, .footer-back),
+    button:not(.modal-close, .error-close, .success-close, .feature-filter-clear, .dropdown-item, .close-button, .text-button),
     .nav-tab, .footer-action-button, .feature-toggle-button, .category-count,
     .trending-badge, .update-badge, .preset-features-count, .changelog-version,
     .folder-badge, .backup-type-badge, .feature-card, .browse-result, .location-option,
     .location-warning, .error-notification, .success-notification, .warning-message,
     .warning-note, .reset-cache-warning, .apply-success-message, .rename-error,
     .no-search-results, .no-backups-mini, .advanced-option, .backup-item-mini,
-    .backup-mode-option, .folder-selection-item, .minecraft-info, .preset-card,
-    .installation-card, .progress-warning, .memory-info-box, .complete-backup-preview,
-    .backup-bulk-actions, .backup-details-mini, .feature-category,
-    .optional-features-wrapper, .browse-added, .settings-section, .performance-section,
-    .backup-expanded-section, .changelog-container, .changelog-entry, .stats-container,
-    .safety-info, .installation-wizard, .modal-container, .progress-container,
-    .error-syntax-container) {
+    .backup-mode-option, .folder-selection-item, .preset-card, .installation-card,
+    .progress-warning, .memory-info-box, .complete-backup-preview, .backup-bulk-actions,
+    .backup-details-mini, .feature-category, .browse-added, .settings-section,
+    .performance-section, .backup-expanded-section, .changelog-container, .changelog-entry,
+    .stats-container, .safety-info, .installation-wizard, .modal-container,
+    .progress-container, .error-syntax-container) {
     position: relative;
 }
 
 :is(
-    button:not(.modal-close, .error-close, .success-close, .feature-filter-clear, .dropdown-item, .footer-back),
+    button:not(.modal-close, .error-close, .success-close, .feature-filter-clear, .dropdown-item, .close-button, .text-button),
     .nav-tab, .footer-action-button, .feature-toggle-button, .category-count,
     .trending-badge, .update-badge, .preset-features-count, .changelog-version,
     .folder-badge, .backup-type-badge, .feature-card, .browse-result, .location-option,
     .location-warning, .error-notification, .success-notification, .warning-message,
     .warning-note, .reset-cache-warning, .apply-success-message, .rename-error,
     .no-search-results, .no-backups-mini, .advanced-option, .backup-item-mini,
-    .backup-mode-option, .folder-selection-item, .minecraft-info, .preset-card,
-    .installation-card, .progress-warning, .memory-info-box, .complete-backup-preview,
-    .backup-bulk-actions, .backup-details-mini, .feature-category,
-    .optional-features-wrapper, .browse-added, .settings-section, .performance-section,
-    .backup-expanded-section, .changelog-container, .changelog-entry, .stats-container,
-    .safety-info, .installation-wizard, .modal-container, .progress-container,
-    .error-syntax-container) {
+    .backup-mode-option, .folder-selection-item, .preset-card, .installation-card,
+    .progress-warning, .memory-info-box, .complete-backup-preview, .backup-bulk-actions,
+    .backup-details-mini, .feature-category, .browse-added, .settings-section,
+    .performance-section, .backup-expanded-section, .changelog-container, .changelog-entry,
+    .stats-container, .safety-info, .installation-wizard, .modal-container,
+    .progress-container, .error-syntax-container) {
     /* the outline sits in the border area, so clipping overflow would cut it off */
     overflow: visible !important;
     border: var(--pb) solid var(--pc);
@@ -3865,41 +4018,39 @@ button,
 
 /* Buttons: darker bottom half */
 :is(
-    button:not(.modal-close, .error-close, .success-close, .feature-filter-clear, .dropdown-item, .footer-back):not(.location-option, .sidebar-button),
+    button:not(.modal-close, .error-close, .success-close, .feature-filter-clear, .dropdown-item, .close-button, .text-button):not(.location-option, .sidebar-button),
     .nav-tab, .footer-action-button, .feature-toggle-button) {
     border-image: linear-gradient(to bottom, transparent 50%, rgba(0, 0, 0, 0.25) 50%) 0 fill / 0;
 }
 
 :is(
-    button:not(.modal-close, .error-close, .success-close, .feature-filter-clear, .dropdown-item, .footer-back),
+    button:not(.modal-close, .error-close, .success-close, .feature-filter-clear, .dropdown-item, .close-button, .text-button),
     .nav-tab, .footer-action-button, .feature-toggle-button, .category-count,
     .trending-badge, .update-badge, .preset-features-count, .changelog-version,
     .folder-badge, .backup-type-badge, .feature-card, .browse-result, .location-option,
     .location-warning, .error-notification, .success-notification, .warning-message,
     .warning-note, .reset-cache-warning, .apply-success-message, .rename-error,
     .no-search-results, .no-backups-mini, .advanced-option, .backup-item-mini,
-    .backup-mode-option, .folder-selection-item, .minecraft-info, .preset-card,
-    .installation-card, .progress-warning, .memory-info-box, .complete-backup-preview,
-    .backup-bulk-actions, .backup-details-mini, .feature-category,
-    .optional-features-wrapper, .browse-added, .settings-section, .performance-section,
-    .backup-expanded-section, .changelog-container, .changelog-entry, .stats-container,
-    .safety-info, .installation-wizard, .modal-container, .progress-container,
-    .error-syntax-container)::before,
+    .backup-mode-option, .folder-selection-item, .preset-card, .installation-card,
+    .progress-warning, .memory-info-box, .complete-backup-preview, .backup-bulk-actions,
+    .backup-details-mini, .feature-category, .browse-added, .settings-section,
+    .performance-section, .backup-expanded-section, .changelog-container, .changelog-entry,
+    .stats-container, .safety-info, .installation-wizard, .modal-container,
+    .progress-container, .error-syntax-container)::before,
 :is(
-    button:not(.modal-close, .error-close, .success-close, .feature-filter-clear, .dropdown-item, .footer-back),
+    button:not(.modal-close, .error-close, .success-close, .feature-filter-clear, .dropdown-item, .close-button, .text-button),
     .nav-tab, .footer-action-button, .feature-toggle-button, .category-count,
     .trending-badge, .update-badge, .preset-features-count, .changelog-version,
     .folder-badge, .backup-type-badge, .feature-card, .browse-result, .location-option,
     .location-warning, .error-notification, .success-notification, .warning-message,
     .warning-note, .reset-cache-warning, .apply-success-message, .rename-error,
     .no-search-results, .no-backups-mini, .advanced-option, .backup-item-mini,
-    .backup-mode-option, .folder-selection-item, .minecraft-info, .preset-card,
-    .installation-card, .progress-warning, .memory-info-box, .complete-backup-preview,
-    .backup-bulk-actions, .backup-details-mini, .feature-category,
-    .optional-features-wrapper, .browse-added, .settings-section, .performance-section,
-    .backup-expanded-section, .changelog-container, .changelog-entry, .stats-container,
-    .safety-info, .installation-wizard, .modal-container, .progress-container,
-    .error-syntax-container)::after {
+    .backup-mode-option, .folder-selection-item, .preset-card, .installation-card,
+    .progress-warning, .memory-info-box, .complete-backup-preview, .backup-bulk-actions,
+    .backup-details-mini, .feature-category, .browse-added, .settings-section,
+    .performance-section, .backup-expanded-section, .changelog-container, .changelog-entry,
+    .stats-container, .safety-info, .installation-wizard, .modal-container,
+    .progress-container, .error-syntax-container)::after {
     content: "";
     display: block;
     position: absolute;
@@ -3915,20 +4066,19 @@ button,
 
 /* Left and right edges, plus the horizontal step at each corner */
 :is(
-    button:not(.modal-close, .error-close, .success-close, .feature-filter-clear, .dropdown-item, .footer-back),
+    button:not(.modal-close, .error-close, .success-close, .feature-filter-clear, .dropdown-item, .close-button, .text-button),
     .nav-tab, .footer-action-button, .feature-toggle-button, .category-count,
     .trending-badge, .update-badge, .preset-features-count, .changelog-version,
     .folder-badge, .backup-type-badge, .feature-card, .browse-result, .location-option,
     .location-warning, .error-notification, .success-notification, .warning-message,
     .warning-note, .reset-cache-warning, .apply-success-message, .rename-error,
     .no-search-results, .no-backups-mini, .advanced-option, .backup-item-mini,
-    .backup-mode-option, .folder-selection-item, .minecraft-info, .preset-card,
-    .installation-card, .progress-warning, .memory-info-box, .complete-backup-preview,
-    .backup-bulk-actions, .backup-details-mini, .feature-category,
-    .optional-features-wrapper, .browse-added, .settings-section, .performance-section,
-    .backup-expanded-section, .changelog-container, .changelog-entry, .stats-container,
-    .safety-info, .installation-wizard, .modal-container, .progress-container,
-    .error-syntax-container)::before {
+    .backup-mode-option, .folder-selection-item, .preset-card, .installation-card,
+    .progress-warning, .memory-info-box, .complete-backup-preview, .backup-bulk-actions,
+    .backup-details-mini, .feature-category, .browse-added, .settings-section,
+    .performance-section, .backup-expanded-section, .changelog-container, .changelog-entry,
+    .stats-container, .safety-info, .installation-wizard, .modal-container,
+    .progress-container, .error-syntax-container)::before {
     top: calc(var(--pn) - var(--pb));
     bottom: calc(var(--pn) - var(--pb));
     left: calc(-1 * var(--pb));
@@ -3941,20 +4091,19 @@ button,
 
 /* Top and bottom edges, plus the vertical step at each corner */
 :is(
-    button:not(.modal-close, .error-close, .success-close, .feature-filter-clear, .dropdown-item, .footer-back),
+    button:not(.modal-close, .error-close, .success-close, .feature-filter-clear, .dropdown-item, .close-button, .text-button),
     .nav-tab, .footer-action-button, .feature-toggle-button, .category-count,
     .trending-badge, .update-badge, .preset-features-count, .changelog-version,
     .folder-badge, .backup-type-badge, .feature-card, .browse-result, .location-option,
     .location-warning, .error-notification, .success-notification, .warning-message,
     .warning-note, .reset-cache-warning, .apply-success-message, .rename-error,
     .no-search-results, .no-backups-mini, .advanced-option, .backup-item-mini,
-    .backup-mode-option, .folder-selection-item, .minecraft-info, .preset-card,
-    .installation-card, .progress-warning, .memory-info-box, .complete-backup-preview,
-    .backup-bulk-actions, .backup-details-mini, .feature-category,
-    .optional-features-wrapper, .browse-added, .settings-section, .performance-section,
-    .backup-expanded-section, .changelog-container, .changelog-entry, .stats-container,
-    .safety-info, .installation-wizard, .modal-container, .progress-container,
-    .error-syntax-container)::after {
+    .backup-mode-option, .folder-selection-item, .preset-card, .installation-card,
+    .progress-warning, .memory-info-box, .complete-backup-preview, .backup-bulk-actions,
+    .backup-details-mini, .feature-category, .browse-added, .settings-section,
+    .performance-section, .backup-expanded-section, .changelog-container, .changelog-entry,
+    .stats-container, .safety-info, .installation-wizard, .modal-container,
+    .progress-container, .error-syntax-container)::after {
     top: calc(-1 * var(--pb));
     bottom: calc(-1 * var(--pb));
     left: calc(var(--pn) - var(--pb));
