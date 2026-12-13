@@ -8,7 +8,7 @@ pub use config::{update_jvm_args, get_jvm_args};
 pub mod features_tab;
 mod performance_tab;
 mod settings_tab;
-mod browse_tab;
+pub mod browse_tab;
 
 // Updated exports
 pub use features_tab::FeaturesTab;
