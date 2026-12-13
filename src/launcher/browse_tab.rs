@@ -1,6 +1,10 @@
-//! Browse tab: search Modrinth for extra mods and resource packs and add them
-//! to an installation. The Minecraft version and loader always come from the
-//! modpack manifest, so results match the pack.
+//! Browse section: search Modrinth for extra mods and resource packs. The
+//! Minecraft version and loader always come from the modpack manifest, so
+//! results match the pack.
+//!
+//! Choosing a project only queues it (and Remove only marks a file); nothing is
+//! downloaded or deleted until the user presses Install/Modify, which calls
+//! `apply_changes`.
 //!
 //! Added content is tracked in `extra_content.json` in the installation folder.
 //! Modpack updates only remove files the installer itself installed, so these
@@ -20,7 +24,7 @@ use crate::universal::UniversalManifest;
 const PAGE_SIZE: usize = 20;
 const EXTRA_FILE: &str = "extra_content.json";
 
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 enum Kind {
     Mod,
     ResourcePack,
@@ -42,13 +46,21 @@ impl Kind {
     }
 }
 
-/// A file added from the Browse tab.
+/// A file added from the Browse section.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-struct ExtraContent {
+pub struct ExtraContent {
     project_id: String,
     title: String,
     folder: String,
     file_name: String,
+}
+
+/// A project chosen in Browse, installed with the next Install/Modify.
+#[derive(Debug, Clone, PartialEq)]
+pub struct QueuedProject {
+    project_id: String,
+    title: String,
+    kind: Kind,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -173,7 +185,7 @@ fn extra_file(installation: &Installation) -> PathBuf {
 }
 
 /// Load the added-content list, dropping entries whose file no longer exists.
-fn load_extra(installation: &Installation) -> Vec<ExtraContent> {
+pub fn load_extra(installation: &Installation) -> Vec<ExtraContent> {
     let list: Vec<ExtraContent> = std::fs::read_to_string(extra_file(installation))
         .ok()
         .and_then(|s| serde_json::from_str(&s).ok())
@@ -264,8 +276,52 @@ async fn install_project(
     Ok(added)
 }
 
+/// Remove the files marked for removal and install the queued projects.
+/// `tick` is called with each project's title as it finishes. Returns the
+/// errors (one per project that could not be installed).
+pub async fn apply_changes(
+    installation: &Installation,
+    manifest: &UniversalManifest,
+    queued: &[QueuedProject],
+    removals: &[ExtraContent],
+    mut tick: impl FnMut(&str),
+) -> Vec<String> {
+    let pack = PackInfo::from_manifest(manifest);
+    let mut list = load_extra(installation);
+    let mut errors = Vec::new();
+
+    for item in removals {
+        let _ = std::fs::remove_file(installation.game_dir().join(&item.folder).join(&item.file_name));
+        list.retain(|e| e != item);
+    }
+    for project in queued {
+        if !list.iter().any(|e| e.project_id == project.project_id) {
+            match install_project(installation, &pack, project.kind, &project.project_id, &list).await {
+                Ok(added) => list.extend(added),
+                Err(e) => {
+                    error!("Failed to add {}: {}", project.title, e);
+                    errors.push(format!("{}: {}", project.title, e));
+                }
+            }
+        }
+        tick(&project.title);
+    }
+    if let Err(e) = save_extra(installation, &list) {
+        errors.push(e);
+    }
+    errors
+}
+
 #[component]
-pub fn BrowseTab(installation: Installation, universal_manifest: Option<UniversalManifest>) -> Element {
+pub fn BrowseTab(
+    universal_manifest: Option<UniversalManifest>,
+    /// Content already added from Browse
+    installed: Signal<Vec<ExtraContent>>,
+    /// Projects to install with the next Install/Modify
+    queue: Signal<Vec<QueuedProject>>,
+    /// Added files to delete with the next Install/Modify
+    removals: Signal<Vec<ExtraContent>>,
+) -> Element {
     let Some(manifest) = universal_manifest else {
         return rsx! {
             div { class: "loading-container",
@@ -282,17 +338,6 @@ pub fn BrowseTab(installation: Installation, universal_manifest: Option<Universa
     let mut total = use_signal(|| 0usize);
     let mut loading = use_signal(|| false);
     let mut error_msg = use_signal(|| Option::<String>::None);
-    let mut busy = use_signal(|| Option::<String>::None);
-    let installation_for_load = installation.clone();
-    let mut extra = use_signal(move || load_extra(&installation_for_load));
-
-    let blocked = if !installation.installed {
-        Some("Install the modpack first, then come back to install extra content.")
-    } else if installation.update_available {
-        Some("Update this installation first so extra content matches the modpack's Minecraft version.")
-    } else {
-        None
-    };
 
     let pack_for_search = use_signal(|| pack.clone());
     let mut run_search = move |append: bool| {
@@ -321,87 +366,67 @@ pub fn BrowseTab(installation: Installation, universal_manifest: Option<Universa
         });
     };
 
-    // Search when the tab opens and whenever the content type changes
+    // Search when the section opens and whenever the content type changes
     use_effect(move || {
         kind.read();
         run_search(false);
     });
 
-    let install = {
-        let installation = installation.clone();
-        let pack = pack.clone();
-        move |hit: Hit| {
-            let installation = installation.clone();
-            let pack = pack.clone();
-            let k = *kind.peek();
-            busy.set(Some(hit.project_id.clone()));
-            error_msg.set(None);
-            spawn(async move {
-                let existing = extra.peek().clone();
-                match install_project(&installation, &pack, k, &hit.project_id, &existing).await {
-                    Ok(added) => {
-                        let mut list = existing;
-                        list.extend(added);
-                        if let Err(e) = save_extra(&installation, &list) {
-                            error_msg.set(Some(e));
-                        }
-                        extra.set(list);
-                    }
-                    Err(e) => {
-                        error!("Failed to add {}: {}", hit.title, e);
-                        error_msg.set(Some(e));
-                    }
-                }
-                busy.set(None);
-            });
-        }
-    };
-
-    let remove = {
-        let installation = installation.clone();
-        move |item: ExtraContent| {
-            let _ = std::fs::remove_file(installation.game_dir().join(&item.folder).join(&item.file_name));
-            let list: Vec<ExtraContent> = extra.peek().iter().filter(|e| **e != item).cloned().collect();
-            if let Err(e) = save_extra(&installation, &list) {
-                error_msg.set(Some(e));
-            }
-            extra.set(list);
-        }
-    };
-
-    let added_ids: HashSet<String> = extra.read().iter().map(|e| e.project_id.clone()).collect();
+    let added_ids: HashSet<String> = installed.read().iter().map(|e| e.project_id.clone()).collect();
+    let queued_ids: HashSet<String> = queue.read().iter().map(|q| q.project_id.clone()).collect();
     let has_more = results.read().len() < *total.read();
 
     rsx! {
-        div { class: "browse-tab",
+        section { class: "config-section browse-tab", id: "section-browse",
             div { class: "section-divider with-title",
                 span { class: "divider-title", "BROWSE MODRINTH" }
             }
             p { class: "section-description",
                 "Showing {kind.read().project_type()}s for Minecraft {pack.minecraft_version}"
                 if *kind.read() == Kind::Mod { " ({pack.loader})" }
-                ". Installed content is kept when the modpack updates."
+                ". Chosen content is installed with the modpack and kept when it updates."
             }
 
-            if let Some(msg) = blocked {
-                div { class: "browse-notice", "{msg}" }
-            }
-
-            if !extra.read().is_empty() {
+            if !installed.read().is_empty() || !queue.read().is_empty() {
                 div { class: "browse-added",
-                    h3 { class: "browse-added-title", "Installed from Browse" }
-                    for item in extra.read().clone() {
-                        div { class: "browse-added-item", key: "{item.folder}/{item.file_name}",
-                            span { class: "browse-added-name", "{item.title}" }
-                            span { class: "browse-added-file", "{item.folder}/{item.file_name}" }
+                    h3 { class: "browse-added-title", "Added from Browse" }
+                    for item in installed.read().clone() {
+                        {
+                            let marked = removals.read().contains(&item);
+                            rsx! {
+                                div {
+                                    class: if marked { "browse-added-item marked" } else { "browse-added-item" },
+                                    key: "{item.folder}/{item.file_name}",
+                                    span { class: "browse-added-name", "{item.title}" }
+                                    span { class: "browse-added-file",
+                                        if marked { "Removed when you press Modify" } else { "{item.folder}/{item.file_name}" }
+                                    }
+                                    button {
+                                        class: if marked { "browse-remove-button undo" } else { "browse-remove-button" },
+                                        onclick: move |_| {
+                                            let item = item.clone();
+                                            removals.with_mut(|list| {
+                                                if list.contains(&item) {
+                                                    list.retain(|e| *e != item);
+                                                } else {
+                                                    list.push(item);
+                                                }
+                                            });
+                                        },
+                                        if marked { "Undo" } else { "Remove" }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    for project in queue.read().clone() {
+                        div { class: "browse-added-item queued", key: "queued-{project.project_id}",
+                            span { class: "browse-added-name", "{project.title}" }
+                            span { class: "browse-added-file", "Installed when you press Install" }
                             button {
                                 class: "browse-remove-button",
-                                onclick: {
-                                    let mut remove = remove.clone();
-                                    let item = item.clone();
-                                    move |_| remove(item.clone())
-                                },
-                                "Remove"
+                                onclick: move |_| queue.with_mut(|list| list.retain(|q| q.project_id != project.project_id)),
+                                "Cancel"
                             }
                         }
                     }
@@ -475,32 +500,30 @@ pub fn BrowseTab(installation: Installation, universal_manifest: Option<Universa
                             div { class: "browse-result-description", "{hit.description}" }
                             div { class: "browse-result-downloads", "{format_downloads(hit.downloads)} downloads" }
                         }
-                        {
-                            let state = if pack.contains(&hit.project_id, &hit.slug) {
-                                Some("In modpack")
-                            } else if added_ids.contains(&hit.project_id) {
-                                Some("Installed")
-                            } else if busy.read().as_deref() == Some(hit.project_id.as_str()) {
-                                Some("Installing...")
-                            } else {
-                                None
-                            };
-                            match state {
-                                Some(label) => rsx! {
-                                    span { class: "browse-result-state", "{label}" }
+                        if pack.contains(&hit.project_id, &hit.slug) {
+                            span { class: "browse-result-state", "In modpack" }
+                        } else if added_ids.contains(&hit.project_id) {
+                            span { class: "browse-result-state", "Installed" }
+                        } else if queued_ids.contains(&hit.project_id) {
+                            button {
+                                class: "browse-add-button queued",
+                                title: "Click to remove from the queue",
+                                onclick: move |_| queue.with_mut(|list| list.retain(|q| q.project_id != hit.project_id)),
+                                "Queued"
+                            }
+                        } else {
+                            button {
+                                class: "browse-add-button",
+                                onclick: move |evt| {
+                                    crate::gui::fly_to_install(&evt, "green");
+                                    let project = QueuedProject {
+                                        project_id: hit.project_id.clone(),
+                                        title: hit.title.clone(),
+                                        kind: *kind.peek(),
+                                    };
+                                    queue.with_mut(|list| list.push(project));
                                 },
-                                None => rsx! {
-                                    button {
-                                        class: "browse-add-button",
-                                        disabled: blocked.is_some() || busy.read().is_some(),
-                                        onclick: {
-                                            let mut install = install.clone();
-                                            let hit = hit.clone();
-                                            move |_| install(hit.clone())
-                                        },
-                                        "Install"
-                                    }
-                                },
+                                "Install"
                             }
                         }
                     }
