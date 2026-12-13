@@ -317,15 +317,16 @@ fn HomePage(
                     }
                     
                     // Create new installation card
-                    div { 
+                    div {
                         class: "installation-card new-installation",
+                        title: "Create a new installation",
                         onclick: move |_| show_creation_dialog.set(true),
-                        
-                        div { class: "installation-card-content", 
-                            div { class: "installation-card-icon", "+" }
-                            h3 { "Create New Installation" }
-                            p { "Set up a new Wynncraft experience" }
+
+                        // Pixel plus sign
+                        svg { class: "new-installation-plus", view_box: "0 0 8 8", width: "64", height: "64", "shape-rendering": "crispEdges",
+                            path { d: "M3 0h2v3h3v2H5v3H3V5H0V3h3z", fill: "currentColor" }
                         }
+                        p { class: "new-installation-text", "Set up a new Wynncraft experience" }
                     }
                 }
             } else {
@@ -349,9 +350,6 @@ fn HomePage(
             
             // Recent changes section
             ChangelogSection { changelog: changelog() }
-            
-            // Footer with dynamic data - pass changelog data
-            Footer { changelog: changelog() }
             
             // Installation creation dialog
             if *show_creation_dialog.read() {
@@ -765,12 +763,13 @@ pub fn SimplifiedInstallationWizard(props: InstallationCreationProps) -> Element
             div { class: "installation-wizard",
                 // Header with close button in corner
                 div { class: "wizard-header",
-                    h2 { "Create New Installation" }
-                    button { 
+                    button {
                         class: "close-button",
+                        title: "Close",
                         onclick: move |_| props.onclose.call(()),
                         "×"
                     }
+                    h2 { "Create New Installation" }
                 }
                 
                 // Main content
@@ -967,12 +966,6 @@ pub fn SimplifiedInstallationWizard(props: InstallationCreationProps) -> Element
                 // Footer with buttons
                 div { class: "wizard-footer",
                     button {
-                        class: "cancel-button",
-                        onclick: move |_| props.onclose.call(()),
-                        "Cancel"
-                    }
-                    
-                    button {
                         class: "create-button",
                         disabled: universal_manifest.read().is_none() || location_kind.is_empty(),
                         onclick: create_installation,
@@ -998,20 +991,53 @@ pub fn SimplifiedInstallationWizard(props: InstallationCreationProps) -> Element
 }
 
 // Installation management page
+/// Pixel particles fly from the clicked point to the Install button, which
+/// then shines and bumps. `color` is "green" or "gold".
+pub fn fly_to_install(evt: &MouseEvent, color: &str) {
+    let point = evt.client_coordinates();
+    let _ = eval(&format!(
+        "window.wcoFly && window.wcoFly({:.0}, {:.0}, '{}');",
+        point.x, point.y, color
+    ));
+}
+
+/// Line-art icons for the sidebar (24x24, drawn on a pixel grid).
+fn sidebar_icon(section: &str) -> Element {
+    match section {
+        // Three stacked cards
+        "presets" => rsx! {
+            svg { view_box: "0 0 24 24", width: "24", height: "24", fill: "none", stroke: "currentColor", stroke_width: "2", "shape-rendering": "crispEdges",
+                rect { x: "3", y: "9", width: "18", height: "12" }
+                path { d: "M5 6h14M7 3h10" }
+            }
+        },
+        // Sliders
+        "features" => rsx! {
+            svg { view_box: "0 0 24 24", width: "24", height: "24", fill: "none", stroke: "currentColor", stroke_width: "2", "shape-rendering": "crispEdges",
+                path { d: "M3 6h18M3 12h18M3 18h18" }
+                rect { x: "6", y: "4", width: "4", height: "4", fill: "currentColor" }
+                rect { x: "14", y: "10", width: "4", height: "4", fill: "currentColor" }
+                rect { x: "8", y: "16", width: "4", height: "4", fill: "currentColor" }
+            }
+        },
+        // Magnifying glass
+        _ => rsx! {
+            svg { view_box: "0 0 24 24", width: "24", height: "24", fill: "none", stroke: "currentColor", stroke_width: "2", "shape-rendering": "crispEdges",
+                rect { x: "3", y: "3", width: "13", height: "13" }
+                path { d: "M16 16l5 5" }
+            }
+        },
+    }
+}
+
 #[component]
 pub fn InstallationManagementPage(
     installation_id: String,
     onback: EventHandler<()>,
     installations: Signal<Vec<Installation>>,
 ) -> Element {
-    // Get icon base64 for header
-    let icon_base64 = {
-        use base64::{Engine, engine::general_purpose::STANDARD};
-        Some(STANDARD.encode(include_bytes!("assets/icon.png")))
-    };
-    
-    // State for the current tab
-    let mut active_tab = use_signal(|| "features");
+    // "configure" (presets, features, browse), "performance" or "settings"
+    let mut page = use_signal(|| "configure");
 
     // Clone installation_id BEFORE moving it into use_memo
     let installation_id_for_memo = installation_id.clone();
@@ -1022,14 +1048,13 @@ pub fn InstallationManagementPage(
     });
 
     // Installation status signals
-    let mut is_installing = use_signal(|| false);
+    let is_installing = use_signal(|| false);
     let mut installation_error = use_signal(|| Option::<String>::None);
-    
-    // Progress tracking signals
+
+    // Progress shown while installing, in percent
     let installation_progress = use_signal(|| 0i64);
-    let installation_total = use_signal(|| 0i64);
     let installation_status = use_signal(|| String::new());
-    
+
     // Handle installation not found
     if let Err(e) = &*installation_result.read() {
         return rsx! {
@@ -1037,7 +1062,7 @@ pub fn InstallationManagementPage(
                 h2 { "Installation Not Found" }
                 p { "The requested installation could not be found." }
                 p { "Error: {e}" }
-                
+
                 button {
                     class: "back-button",
                     onclick: move |_| onback.call(()),
@@ -1046,407 +1071,306 @@ pub fn InstallationManagementPage(
             }
         };
     }
-    
+
     // Unwrap installation from result
     let installation = installation_result.read().as_ref().unwrap().clone();
     // Custom folder installs have no launcher profile, so memory/JVM settings don't apply
     let is_custom_folder = installation.launcher_type.starts_with("folder-");
-    
+
     // Create the installation state signal
     let installation_state = use_signal(|| installation.clone());
-    
+
     // Clone needed values
     let installation_id_for_delete = installation.id.clone();
     let installation_for_update = installation.clone();
-    
+
     // State for modification tracking
     let mut has_changes = use_signal(|| false);
     let enabled_features = use_signal(|| installation.enabled_features.clone());
     let memory_allocation = use_signal(|| installation.memory_allocation);
     let java_args = use_signal(|| installation.java_args.clone());
     let selected_preset = use_signal(|| Option::<String>::None);
-    
-    // State for tracking modifications in different areas 
-    let features_modified = use_signal(|| false);
-    let performance_modified = use_signal(|| false);
-    
+
+    // Browse: content already added, plus changes waiting for Install/Modify
+    let installation_for_extra = installation.clone();
+    let mut browse_installed = use_signal(move || crate::launcher::browse_tab::load_extra(&installation_for_extra));
+    let mut browse_queue = use_signal(Vec::<crate::launcher::browse_tab::QueuedProject>::new);
+    let mut browse_removals = use_signal(Vec::<crate::launcher::browse_tab::ExtraContent>::new);
+
     // Filter text for feature search
     let filter_text = use_signal(|| String::new());
 
-    // Add this with other state declarations
     let mut show_update_warning = use_signal(|| false);
-    
-    // Preset update message signal
 
     // Effect to detect changes
     use_effect({
         let enabled_features_for_effect = enabled_features.clone();
         let original_features = installation.enabled_features.clone();
-        let mut features_modified_copy = features_modified.clone();
-        
+
         move || {
             let features_changed = enabled_features_for_effect.read().clone() != original_features;
-            
-            // Update specific modification flags
-            features_modified_copy.set(features_changed);
-            
-            // Only set has_changes for feature changes, not memory changes
-            has_changes.set(features_changed);
+            let browse_changed = !browse_queue.read().is_empty() || !browse_removals.read().is_empty();
+
+            // Memory changes are applied from the Performance page, so they don't count here
+            has_changes.set(features_changed || browse_changed);
         }
     });
-    
+
     // Handle install/update with progress tracking
     let installation_for_update_clone = installation_for_update.clone();
 
-    // Define the actual update process
-// Updated proceed_with_update function with proper progress tracking
+    let mut proceed_with_update = {
+        let installation_for_update_clone = installation_for_update_clone.clone();
+        let enabled_features = enabled_features.clone();
+        let memory_allocation = memory_allocation.clone();
+        let java_args = java_args.clone();
+        let mut is_installing = is_installing.clone();
+        let installation_error = installation_error.clone();
+        let mut installation_progress = installation_progress.clone();
+        let mut installation_status = installation_status.clone();
+        let has_changes = has_changes.clone();
+        let installations = installations.clone();
+        let installation_state = installation_state.clone();
+        let selected_preset = selected_preset.clone();
+        let installation_id_for_clear = installation_id.clone();
 
+        move || {
+            is_installing.set(true);
+            installation_progress.set(0);
+            installation_status.set("Preparing installation...".to_string());
 
-let mut proceed_with_update = {
-    let installation_for_update_clone = installation_for_update_clone.clone();
-    let enabled_features = enabled_features.clone();
-    let memory_allocation = memory_allocation.clone();
-    let java_args = java_args.clone();
-    let mut is_installing = is_installing.clone();
-    let installation_error = installation_error.clone();
-    let mut installation_progress = installation_progress.clone();
-    let installation_total = installation_total.clone();
-    let mut installation_status = installation_status.clone();
-    let has_changes = has_changes.clone();
-    let features_modified = features_modified.clone();
-    let performance_modified = performance_modified.clone();
-    let installations = installations.clone();
-    let installation_state = installation_state.clone();
-    let selected_preset = selected_preset.clone();
-    let installation_id_for_clear = installation_id.clone(); // Add this for session clearing
-    
-    move || {
-        is_installing.set(true);
-        
-        // Reset progress before starting
-        installation_progress.set(0);
-        installation_status.set("Preparing installation...".to_string());
-        
-        let mut installation_clone = installation_for_update_clone.clone();
+            let mut installation_clone = installation_for_update_clone.clone();
 
+            // Save the user's current selections as pending
+            let current_features = enabled_features.read().clone();
+            let current_preset = selected_preset.read().clone();
 
-        // Save the user's current selections as pending
-        let current_features = enabled_features.read().clone();
-        let current_preset = selected_preset.read().clone();
-        
-        debug!("Saving pre-install selections - preset: {:?}, features: {:?}", current_preset, current_features);
-        installation_clone.save_pre_install_selections(current_preset, current_features.clone());
-        
-        // Update settings
-        installation_clone.enabled_features = current_features;
-        installation_clone.memory_allocation = *memory_allocation.read();
-        installation_clone.java_args = java_args.read().clone();
-        installation_clone.modified = true;
-        
-        let http_client = crate::CachedHttpClient::new();
-        let mut installation_error_clone = installation_error.clone();
-        let mut progress = installation_progress.clone();
-        let mut total = installation_total.clone();
-        let mut status = installation_status.clone();
-        let mut is_installing_clone = is_installing.clone();
-        let mut has_changes_clone = has_changes.clone();
-        let mut features_modified_clone = features_modified.clone();
-        let mut performance_modified_clone = performance_modified.clone();
-        let mut installations = installations.clone();
-        let mut installation_state = installation_state.clone();
-        let installation_id = installation_clone.id.clone();
-        let installation_id_for_clear_async = installation_id_for_clear.clone(); // Clone for async
+            debug!("Saving pre-install selections - preset: {:?}, features: {:?}", current_preset, current_features);
+            installation_clone.save_pre_install_selections(current_preset, current_features.clone());
 
-        spawn(async move {
-            // Calculate total items for accurate progress tracking
-            match crate::universal::load_universal_manifest(&http_client, None).await {
-                Ok(manifest) => {
-                    let enabled_features = installation_clone.enabled_features.clone();
-                    
-                    // Count all components that will be processed
-                    let mut total_items = 0;
-                    
-                    // Count mods (including default ones)
-                    total_items += manifest.mods.iter()
-                        .filter(|m| {
-                            if m.id == "default" || !m.optional {
-                                true
-                            } else {
-                                enabled_features.contains(&m.id)
+            // Update settings
+            installation_clone.enabled_features = current_features;
+            installation_clone.memory_allocation = *memory_allocation.read();
+            installation_clone.java_args = java_args.read().clone();
+            installation_clone.modified = true;
+
+            let queued = browse_queue.read().clone();
+            let removals = browse_removals.read().clone();
+
+            let http_client = crate::CachedHttpClient::new();
+            let mut installation_error_clone = installation_error.clone();
+            let mut progress = installation_progress.clone();
+            let mut status = installation_status.clone();
+            let mut is_installing_clone = is_installing.clone();
+            let mut has_changes_clone = has_changes.clone();
+            let mut installations = installations.clone();
+            let mut installation_state = installation_state.clone();
+            let installation_id = installation_clone.id.clone();
+            let installation_id_for_clear_async = installation_id_for_clear.clone();
+
+            spawn(async move {
+                let manifest = match crate::universal::load_universal_manifest(&http_client, None).await {
+                    Ok(manifest) => manifest,
+                    Err(e) => {
+                        error!("Failed to load manifest: {}", e);
+                        installation_error_clone.set(Some(format!("Failed to load manifest: {}", e)));
+                        status.set("Failed to load manifest!".to_string());
+                        is_installing_clone.set(false);
+                        return;
+                    }
+                };
+
+                // Progress: preparing 0-5%, one step per downloaded file from 5% to 90%
+                // (modpack files and Browse content together), finishing steps after that.
+                // Shared by every copy of the callback.
+                let counts = std::rc::Rc::new(std::cell::Cell::new((0usize, queued.len(), 0i64)));
+                let report = {
+                    let counts = counts.clone();
+                    move || {
+                        let (done, total, steps) = counts.get();
+                        let share = if total == 0 { 1.0 } else { done as f64 / total as f64 };
+                        let percent = 5 + (85.0 * share) as i64 + 2 * steps;
+                        let current = *progress.peek();
+                        progress.set(percent.min(98).max(current));
+                    }
+                };
+                progress.set(5);
+                let progress_callback = {
+                    let counts = counts.clone();
+                    let mut report = report.clone();
+                    move |event: crate::InstallProgress| {
+                        let (done, total, steps) = counts.get();
+                        match event {
+                            crate::InstallProgress::Total(n) => counts.set((done, total + n, steps)),
+                            crate::InstallProgress::Item(name) => {
+                                counts.set((done + 1, total, steps));
+                                status.set(format!("Downloading {} ({}/{})", name, done + 1, total));
                             }
-                        })
-                        .count();
-                    
-                    // Count shaderpacks
-                    total_items += manifest.shaderpacks.iter()
-                        .filter(|s| {
-                            if s.id == "default" || !s.optional {
-                                true
-                            } else {
-                                enabled_features.contains(&s.id)
+                            crate::InstallProgress::Step(text) => {
+                                counts.set((done, total, steps + 1));
+                                status.set(text.to_string());
                             }
-                        })
-                        .count();
-                    
-                    // Count resourcepacks
-                    total_items += manifest.resourcepacks.iter()
-                        .filter(|r| {
-                            if r.id == "default" || !r.optional {
-                                true
-                            } else {
-                                enabled_features.contains(&r.id)
-                            }
-                        })
-                        .count();
-                    
-                    // Count includes
-                    total_items += manifest.include.iter()
-                        .filter(|i| {
-                            if i.id.is_empty() || i.id == "default" || !i.optional {
-                                true
-                            } else {
-                                enabled_features.contains(&i.id)
-                            }
-                        })
-                        .count();
-                    
-                    // Count remote includes
-                    total_items += manifest.remote_include.iter()
-                        .filter(|r| {
-                            if r.id == "default" || !r.optional {
-                                true
-                            } else {
-                                enabled_features.contains(&r.id)
-                            }
-                        })
-                        .count();
-                    
-                    // Add overhead tasks (BUT DON'T INCLUDE THEM IN PROGRESS UNTIL THEY'RE DONE)
-                    let overhead_tasks = 4;
-                    total.set(total_items as i64); // Don't add overhead to total yet
-                    progress.set(0);
-                    status.set("Starting installation...".to_string());
-                    
-                    debug!("Total installation items: {}", total_items);
-                    
-                    // Create progress callback that properly tracks component downloads
-                    let mut completed_items = 0i64;
-                    let progress_callback = move || {
-                        completed_items += 1;
-                        progress.set(completed_items);
-                        let current = completed_items;
-                        let total_val = *total.read();
-                        
-                        let percent = if total_val > 0 {
-                            ((current as f64 / total_val as f64) * 100.0) as i64
-                        } else {
-                            0
-                        };
-                        
-                        // Update status based on progress
-                        if percent < 30 {
-                            status.set(format!("Downloading components... {}/{}", current, total_val));
-                        } else if percent < 60 {
-                            status.set(format!("Installing mods... {}/{}", current, total_val));
-                        } else if percent < 90 {
-                            status.set(format!("Configuring installation... {}/{}", current, total_val));
-                        } else {
-                            status.set(format!("Nearly finished... {}/{}", current, total_val));
                         }
-                        
-                        debug!("Progress update: {}/{} ({}%)", current, total_val, percent);
-                    };
-                    
-                    // Run the installation
-                    match installation_clone.install_or_update_with_progress(&http_client, progress_callback).await {
-                        Ok(failures) => {
-                            if !failures.is_empty() {
-                                let summary: String = failures
-                                    .iter()
-                                    .map(|f| format!("[{}] {}: {}", f.kind, f.name, f.error))
-                                    .collect::<Vec<_>>()
-                                    .join("; ");
-                                warn!(
-                                    "Installation completed with {} skipped item(s): {}",
-                                    failures.len(),
-                                    summary
-                                );
-                                installation_error_clone.set(Some(format!(
-                                    "Installed successfully, but {} file(s) could not be downloaded and were skipped \
-                                    (see error.log in the installation folder for details).",
-                                    failures.len()
-                                )));
-                            }
-                            // NOW handle overhead tasks with proper progress updates
-                            status.set("Finalizing installation...".to_string());
-                            
-                            // Update total to include overhead
-                            let new_total = total_items as i64 + overhead_tasks;
-                            total.set(new_total);
-                            
-                            // Complete overhead tasks one by one
-                            for i in 1..=overhead_tasks {
-                                progress.set(total_items as i64 + i);
-                                match i {
-                                    1 => status.set("Saving configuration...".to_string()),
-                                    2 => status.set("Creating launcher profile...".to_string()),
-                                    3 => status.set("Setting up game files...".to_string()),
-                                    4 => status.set("Completing installation...".to_string()),
-                                    _ => {}
-                                }
-                                
-                                // Small delay to show each step
-                                tokio::time::sleep(tokio::time::Duration::from_millis(200)).await;
-                            }
-                            
-                            // FINAL: Set to 100% and mark as complete
-                            progress.set(new_total);
-                            status.set("Installation completed successfully!".to_string());
-                            
-                            debug!("Installation completed successfully, progress: {}/{}", new_total, new_total);
-                            
-                            // IMPORTANT: Clear session state after successful installation
-                            crate::launcher::features_tab::clear_session_state(&installation_id_for_clear_async);
-                            debug!("Cleared session state for installation {}", installation_id_for_clear_async);
-                            
-                            // Commit the installation after success
-                            installation_clone.commit_installation();
-                            
-                            // Update installation state
-                            installation_clone.installed = true;
-                            installation_clone.update_available = false;
-                            installation_clone.preset_update_available = false;
-                            installation_clone.modified = false;
-                            
-                            // Update the universal version
-                            if let Ok(manifest) = crate::universal::load_universal_manifest(&http_client, None).await {
-                                installation_clone.universal_version = manifest.modpack_version;
-                            }
-                            
-                            // Update preset version if needed
-                            if let Some(base_preset_id) = &installation_clone.base_preset_id {
-                                if let Ok(presets) = crate::preset::load_presets(&http_client, None).await {
-                                    if let Some(preset) = presets.iter().find(|p| p.id == *base_preset_id) {
-                                        installation_clone.base_preset_version = preset.preset_version.clone();
-                                    }
-                                }
-                            }
-                            
-                            // Save the installation
-                            if let Err(e) = installation_clone.save() {
-                                error!("Failed to save installation: {}", e);
-                                installation_error_clone.set(Some(format!("Failed to save installation: {}", e)));
-                            } else {
-                                debug!("Successfully saved installation state");
-                                
-                                // Update UI state only after successful save
-                                installation_state.set(installation_clone.clone());
-                                
-                                // Update the installations list
-                                installations.with_mut(|list| {
-                                    if let Some(index) = list.iter().position(|i| i.id == installation_id) {
-                                        list[index] = installation_clone;
-                                    }
-                                });
-                                
-                                // Clear modification flags
-                                has_changes_clone.set(false);
-                                features_modified_clone.set(false);
-                                performance_modified_clone.set(false);
-                                
-                                debug!("Installation UI state updated successfully");
-                            }
-                            
-                            // Wait a moment to show completion, then close
-                            tokio::time::sleep(tokio::time::Duration::from_secs(2)).await;
-                            debug!("Closing progress window after successful installation");
-                            is_installing_clone.set(false);
+                        report();
+                    }
+                };
+
+                let result = installation_clone.install_or_update_with_progress(&http_client, progress_callback).await;
+                let failures = match result {
+                    Ok(failures) => failures,
+                    Err(e) => {
+                        error!("Installation failed: {}", e);
+                        installation_error_clone.set(Some(format!("Installation failed: {}", e)));
+                        // Back to the page, which shows the error; selections stay so the user can retry
+                        is_installing_clone.set(false);
+                        return;
+                    }
+                };
+
+                // Content chosen in Browse
+                let mut browse_errors = Vec::new();
+                if !queued.is_empty() || !removals.is_empty() {
+                    let mut report = report.clone();
+                    let counts = counts.clone();
+                    browse_errors = crate::launcher::browse_tab::apply_changes(
+                        &installation_clone,
+                        &manifest,
+                        &queued,
+                        &removals,
+                        |title| {
+                            let (done, total, steps) = counts.get();
+                            counts.set((done + 1, total, steps));
+                            status.set(format!("Adding {} ({}/{})", title, done + 1, total));
+                            report();
                         },
-                        Err(e) => {
-                            error!("Installation failed: {}", e);
-                            installation_error_clone.set(Some(format!("Installation failed: {}", e)));
-                            status.set("Installation failed!".to_string());
-                            // Don't auto-close on failure
-                            // Don't clear session state on failure - let user retry with same selections
+                    )
+                    .await;
+                    browse_queue.set(Vec::new());
+                    browse_removals.set(Vec::new());
+                    browse_installed.set(crate::launcher::browse_tab::load_extra(&installation_clone));
+                }
+
+                if !failures.is_empty() || !browse_errors.is_empty() {
+                    let summary: String = failures
+                        .iter()
+                        .map(|f| format!("[{}] {}: {}", f.kind, f.name, f.error))
+                        .chain(browse_errors.iter().cloned())
+                        .collect::<Vec<_>>()
+                        .join("; ");
+                    warn!("Installation completed with skipped items: {}", summary);
+                    let mut message = String::from("Installed successfully, but ");
+                    if !failures.is_empty() {
+                        message.push_str(&format!(
+                            "{} file(s) could not be downloaded and were skipped (see error.log in the installation folder)",
+                            failures.len()
+                        ));
+                    }
+                    if !browse_errors.is_empty() {
+                        if !failures.is_empty() {
+                            message.push_str(", and ");
+                        }
+                        message.push_str(&format!("this Browse content could not be added: {}", browse_errors.join("; ")));
+                    }
+                    message.push('.');
+                    installation_error_clone.set(Some(message));
+                }
+
+                status.set("Saving installation...".to_string());
+
+                // Clear session state after successful installation
+                crate::launcher::features_tab::clear_session_state(&installation_id_for_clear_async);
+
+                installation_clone.commit_installation();
+                installation_clone.installed = true;
+                installation_clone.update_available = false;
+                installation_clone.preset_update_available = false;
+                installation_clone.modified = false;
+                installation_clone.universal_version = manifest.modpack_version.clone();
+
+                // Update preset version if needed
+                if let Some(base_preset_id) = &installation_clone.base_preset_id {
+                    if let Ok(presets) = crate::preset::load_presets(&http_client, None).await {
+                        if let Some(preset) = presets.iter().find(|p| p.id == *base_preset_id) {
+                            installation_clone.base_preset_version = preset.preset_version.clone();
                         }
                     }
-                },
-                Err(e) => {
-                    error!("Failed to load manifest: {}", e);
-                    installation_error_clone.set(Some(format!("Failed to load manifest: {}", e)));
-                    status.set("Failed to load manifest!".to_string());
-                    is_installing_clone.set(false);
                 }
-            }
-        });
-    }
-};
 
+                if let Err(e) = installation_clone.save() {
+                    error!("Failed to save installation: {}", e);
+                    installation_error_clone.set(Some(format!("Failed to save installation: {}", e)));
+                } else {
+                    installation_state.set(installation_clone.clone());
+                    installations.with_mut(|list| {
+                        if let Some(index) = list.iter().position(|i| i.id == installation_id) {
+                            list[index] = installation_clone;
+                        }
+                    });
+                    has_changes_clone.set(false);
+                }
+
+                progress.set(100);
+                status.set("Installation completed successfully!".to_string());
+
+                // Show completion for a moment, then close
+                tokio::time::sleep(tokio::time::Duration::from_secs(2)).await;
+                is_installing_clone.set(false);
+            });
+        }
+    };
 
     // Handle update function
     let handle_update = {
         let mut proceed_with_update = proceed_with_update.clone();
         let installation_state = installation_state.clone();
         let mut show_update_warning = show_update_warning.clone();
-        
+
         move |_| {
-            // Check if this is an update (not first install)
             if installation_state.read().installed {
-                // Show the update warning dialog
                 show_update_warning.set(true);
             } else {
-                // First install - proceed directly
                 proceed_with_update();
             }
         }
     };
-        
+
     // Button label and state
-let (action_button_label, button_class, button_disabled) = {
-    let current_installation = installation_state.read();
-    let installed = current_installation.installed;
-    let update_available = current_installation.update_available;
-    let preset_update_available = current_installation.preset_update_available;
-    let has_changes = *has_changes.read();
-    let is_installing = *is_installing.read();
-    
-    if is_installing {
-        ("INSTALLING...", "footer-action-button installing", true)
-    } else if !installed {
-        // Not installed - always allow installation
-        ("INSTALL", "footer-action-button install", false)
-    } else if update_available || preset_update_available {
-        // Update available - show update button
-        ("UPDATE", "footer-action-button update", false)
-    } else if has_changes {
-        // User made changes - allow modification
-        ("MODIFY", "footer-action-button modify", false)
-    } else {
-        // Installed and up-to-date with no changes
-        ("INSTALLED", "footer-action-button up-to-date", true)
-    }
-};  
+    let (action_button_label, button_class, button_disabled) = {
+        let current_installation = installation_state.read();
+        let installed = current_installation.installed;
+        let update_available = current_installation.update_available;
+        let preset_update_available = current_installation.preset_update_available;
+        let has_changes = *has_changes.read();
+        let is_installing = *is_installing.read();
+
+        if is_installing {
+            ("INSTALLING...", "footer-action-button install-target installing", true)
+        } else if !installed {
+            ("INSTALL", "footer-action-button install-target install attention", false)
+        } else if update_available || preset_update_available {
+            ("UPDATE", "footer-action-button install-target update attention", false)
+        } else if has_changes {
+            ("MODIFY", "footer-action-button install-target modify attention", false)
+        } else {
+            ("INSTALLED", "footer-action-button install-target up-to-date", true)
+        }
+    };
+
     // Load universal manifest for features
     let universal_manifest = use_resource(move || async {
         match crate::universal::load_universal_manifest(&crate::CachedHttpClient::new(), None).await {
-            Ok(manifest) => {
-                debug!("Successfully loaded universal manifest for features");
-                Some(manifest)
-            },
+            Ok(manifest) => Some(manifest),
             Err(e) => {
                 error!("Failed to load universal manifest: {}", e);
                 None
             }
         }
     });
-    
+
     // Load presets
     let presets = use_resource(move || async {
         match crate::preset::load_presets(&crate::CachedHttpClient::new(), None).await {
-            Ok(presets) => {
-                debug!("Successfully loaded {} presets", presets.len());
-                presets
-            },
+            Ok(presets) => presets,
             Err(e) => {
                 error!("Failed to load presets: {}", e);
                 Vec::new()
@@ -1454,102 +1378,65 @@ let (action_button_label, button_class, button_disabled) = {
         }
     });
 
-rsx! {
-    div { 
-        class: "installation-management-container installation-page",
-            // Show progress view if installing
-                if *is_installing.read() {
-                    div { class: "installation-page",
-                        ProgressView {
-                            value: *installation_progress.read(),
-                            max: *installation_total.read(),
-                            status: installation_status.read().clone(),
-                            title: format!("Installing {}", installation.name),
-                            on_complete: Some(EventHandler::new(move |_| {
-                                debug!("Progress view signaled completion");
-                                is_installing.set(false);
-                            }))
-                        }
-                    }
-                } else {
-                // Modern unified header
-                header { class: "modern-header",
-                    div { class: "header-left",
-                        if let Some(icon_base64) = icon_base64 {
-                            img { 
-                                class: "header-logo",
-                                src: "data:image/png;base64,{icon_base64}",
-                                alt: "Logo"
-                            }
-                        }
+    // Sidebar: open the configure page and scroll to a section
+    let go_to_section = move |section: &'static str| {
+        page.set("configure");
+        spawn(async move {
+            // Let the configure page render first
+            tokio::time::sleep(tokio::time::Duration::from_millis(30)).await;
+            let _ = eval(&format!(
+                "document.getElementById('section-{}')?.scrollIntoView({{behavior: 'smooth', block: 'start'}});",
+                section
+            ));
+        });
+    };
 
+    // Footer: open Performance or Settings (or back to configure), starting at the top
+    let mut toggle_page = move |name: &'static str| {
+        let next = if *page.read() == name { "configure" } else { name };
+        page.set(next);
+        let _ = eval("document.querySelector('.main-container')?.scrollTo(0, 0);");
+    };
+
+    let footer_tab = move |name: &'static str| match (name, *page.read() == name) {
+        ("performance", true) => "footer-tab tab-performance active",
+        ("performance", false) => "footer-tab tab-performance",
+        (_, true) => "footer-tab tab-settings active",
+        (_, false) => "footer-tab tab-settings",
+    };
+
+    rsx! {
+        div { class: "installation-management-container installation-page",
+            if *is_installing.read() {
+                ProgressView {
+                    value: *installation_progress.read(),
+                    max: 100,
+                    status: installation_status.read().clone(),
+                    title: format!("Installing {}", installation.name),
+                }
+            } else {
+                nav { class: "config-sidebar",
+                    for (section, label) in [("presets", "Presets"), ("features", "Features"), ("browse", "Browse")] {
                         button {
-                            class: "nav-tab back-tab",
-                            onclick: move |_| onback.call(()),
-                            "← Back"
-                        }
-                    }
-
-                    div { class: "header-center",
-                        button {
-                            class: if *active_tab.read() == "features" {
-                                "nav-tab tab-features active" 
-                            } else { 
-                                "nav-tab tab-features" 
+                            class: "sidebar-button",
+                            "data-section": section,
+                            title: label,
+                            onclick: {
+                                let mut go_to_section = go_to_section.clone();
+                                move |_| go_to_section(section)
                             },
-                            onclick: move |_| active_tab.set("features"),
-                            "Features"
-                            
-                            if *features_modified.read() {
-                                span { class: "tab-modified-dot" }
-                            }
+                            {sidebar_icon(section)}
                         }
-                        
-                        button { 
-                            class: if *active_tab.read() == "performance" { 
-                                "nav-tab tab-performance active" 
-                            } else { 
-                                "nav-tab tab-performance" 
-                            },
-                            disabled: is_custom_folder,
-                            title: if is_custom_folder { "Custom folder installs: set memory in your own launcher" } else { "" },
-                            onclick: move |_| active_tab.set("performance"),
-                            "Performance"
-                            
-                            if *performance_modified.read() {
-                                span { class: "tab-modified-dot" }
-                            }
-                        }
-
-                        button {
-                            class: if *active_tab.read() == "browse" { "nav-tab tab-browse active" } else { "nav-tab tab-browse" },
-                            onclick: move |_| active_tab.set("browse"),
-                            "Browse"
-                        }
-                        
-                        button { 
-                            class: if *active_tab.read() == "settings" { 
-                                "nav-tab tab-settings active" 
-                            } else { 
-                                "nav-tab tab-settings" 
-                            },
-                            onclick: move |_| active_tab.set("settings"),
-                            "Settings"
-                        }
-                    }
-
-                    div { class: "header-right",
-                        h1 { class: "header-title", "{installation.name}" }
                     }
                 }
 
-                // Main content area with padding for fixed header/footer
                 div { class: "installation-page-content",
-                    // Error display
+                    h1 { class: "installation-title", "{installation.name}" }
+
                     if let Some(error) = &*installation_error.read() {
                         div { class: "error-notification",
                             div { class: "error-message", "{error}" }
-                            button { 
+                            button {
                                 class: "error-close",
                                 onclick: move |_| installation_error.set(None),
                                 "×"
@@ -1557,7 +1444,6 @@ rsx! {
                         }
                     }
 
-                    // Update warning dialog (if needed)
                     if *show_update_warning.read() {
                         UpdateWarningDialog {
                             onclose: move |_| show_update_warning.set(false),
@@ -1565,138 +1451,124 @@ rsx! {
                                 show_update_warning.set(false);
                                 proceed_with_update();
                             },
-                            installation_path: installation.installation_path.clone(), // Add this line
+                            installation_path: installation.installation_path.clone(),
                         }
                     }
-                    
-                    // Tab content
-match *active_tab.read() {
-    "features" => {
-        rsx! {
-            FeaturesTab {
-                universal_manifest: universal_manifest.read().clone().flatten(),
-                presets: presets.read().clone().unwrap_or_default(),
-                enabled_features: enabled_features,
-                selected_preset: selected_preset,
-                filter_text: filter_text,
-                installation_id: installation.id.clone(),
-            }
-        }
-    },
-    "performance" => {
-        rsx! {
-            PerformanceTab {
-                memory_allocation: memory_allocation,
-                java_args: java_args,
-                installation_id: installation.id.clone()
-            }
-        }
-    },
-"browse" => {
-    rsx! {
-        crate::launcher::BrowseTab {
-            installation: installation.clone(),
-            universal_manifest: universal_manifest.read().clone().flatten(),
-        }
-    }
-},
-"settings" => {
-    rsx! {
-        // Use the regular SettingsTab instead of EnhancedSettingsTab
-        crate::launcher::SettingsTab {
-            installation: installation.clone(),
-            installation_id: installation_id_for_delete.clone(),
-            ondelete: move |_| {
-                let id_to_delete = installation_id_for_delete.clone();
-                installations.with_mut(|list| {
-                    list.retain(|inst| inst.id != id_to_delete);
-                });
-                onback.call(());
-            },
-            onupdate: move |updated_installation: Installation| {
-                installations.with_mut(|list| {
-                    if let Some(index) = list.iter().position(|i| i.id == updated_installation.id) {
-                        list[index] = updated_installation.clone();
+
+                    match *page.read() {
+                        "performance" => rsx! {
+                            PerformanceTab {
+                                memory_allocation: memory_allocation,
+                                java_args: java_args,
+                                installation_id: installation.id.clone()
+                            }
+                        },
+                        "settings" => rsx! {
+                            crate::launcher::SettingsTab {
+                                installation: installation.clone(),
+                                installation_id: installation_id_for_delete.clone(),
+                                ondelete: move |_| {
+                                    let id_to_delete = installation_id_for_delete.clone();
+                                    installations.with_mut(|list| {
+                                        list.retain(|inst| inst.id != id_to_delete);
+                                    });
+                                    onback.call(());
+                                },
+                                onupdate: move |updated_installation: Installation| {
+                                    installations.with_mut(|list| {
+                                        if let Some(index) = list.iter().position(|i| i.id == updated_installation.id) {
+                                            list[index] = updated_installation.clone();
+                                        }
+                                    });
+                                }
+                            }
+                        },
+                        _ => rsx! {
+                            h2 { class: "page-title", "CONFIGURE YOUR MODPACK" }
+                            FeaturesTab {
+                                universal_manifest: universal_manifest.read().clone().flatten(),
+                                presets: presets.read().clone().unwrap_or_default(),
+                                enabled_features: enabled_features,
+                                selected_preset: selected_preset,
+                                filter_text: filter_text,
+                                installation_id: installation.id.clone(),
+                            }
+                            crate::launcher::BrowseTab {
+                                universal_manifest: universal_manifest.read().clone().flatten(),
+                                installed: browse_installed,
+                                queue: browse_queue,
+                                removals: browse_removals,
+                            }
+                        },
                     }
-                });
-            }
-        }
-    }
-},
-    _ => rsx! { div { "Unknown tab selected" } }
-}
                 }
-                
-                // Modern fixed footer
-                footer { class: "modern-footer",
+
+                footer { class: "modern-footer installation-footer",
+                    div { class: "footer-nav",
+                        button {
+                            class: "footer-back",
+                            title: "Back to home",
+                            onclick: move |_| onback.call(()),
+                            svg { view_box: "0 0 24 24", width: "28", height: "28", fill: "none", stroke: "currentColor", stroke_width: "3", "shape-rendering": "crispEdges",
+                                path { d: "M20 12H5M11 5l-7 7 7 7" }
+                            }
+                        }
+                        button {
+                            class: footer_tab("performance"),
+                            disabled: is_custom_folder,
+                            title: if is_custom_folder { "Custom folder installs: set memory in your own launcher" } else { "" },
+                            onclick: move |_| toggle_page("performance"),
+                            "Performance"
+                        }
+                        button {
+                            class: footer_tab("settings"),
+                            onclick: move |_| toggle_page("settings"),
+                            "Settings"
+                        }
+                    }
+
                     div { class: "footer-info",
                         div { class: "footer-info-item",
                             span { class: "footer-info-label", "MINECRAFT" }
                             span { class: "footer-info-value", "{installation.minecraft_version}" }
                         }
-                        
+
                         div { class: "footer-divider" }
-                        
+
                         div { class: "footer-info-item",
                             span { class: "footer-info-label", "FEATURES" }
-                            span { class: "footer-info-value", 
+                            span { class: "footer-info-value",
                                 {
-                                    let enabled_count = enabled_features.read().len();
+                                    let enabled = enabled_features.read();
                                     if let Some(Some(manifest)) = universal_manifest.read().as_ref() {
-                                        // Count actual components, not just feature IDs
-                                        let mut actual_count = 0;
-                                        
-                                        // Count enabled mods
-                                        actual_count += manifest.mods.iter()
-                                            .filter(|m| enabled_features.read().contains(&m.id) || (!m.optional && m.id == "default"))
-                                            .count();
-                                        
-                                        // Count enabled shaderpacks
-                                        actual_count += manifest.shaderpacks.iter()
-                                            .filter(|s| enabled_features.read().contains(&s.id) || (!s.optional && s.id == "default"))
-                                            .count();
-                                        
-                                        // Count enabled resourcepacks
-                                        actual_count += manifest.resourcepacks.iter()
-                                            .filter(|r| enabled_features.read().contains(&r.id) || (!r.optional && r.id == "default"))
-                                            .count();
-                                        
-                                        // Count enabled includes
-                                        actual_count += manifest.include.iter()
-                                            .filter(|i| {
-                                                if i.id.is_empty() || i.id == "default" || !i.optional {
-                                                    true
-                                                } else {
-                                                    enabled_features.read().contains(&i.id)
-                                                }
-                                            })
-                                            .count();
-                                        
-                                        let total_components = manifest.mods.len() + 
-                                                             manifest.shaderpacks.len() + 
-                                                             manifest.resourcepacks.len() + 
-                                                             manifest.include.len();
-                                        
+                                        let counts = |id: &str, optional: bool| enabled.iter().any(|f| f == id) || (!optional && id == "default");
+                                        let actual_count = manifest.mods.iter().filter(|m| counts(&m.id, m.optional)).count()
+                                            + manifest.shaderpacks.iter().filter(|s| counts(&s.id, s.optional)).count()
+                                            + manifest.resourcepacks.iter().filter(|r| counts(&r.id, r.optional)).count()
+                                            + manifest.include.iter()
+                                                .filter(|i| i.id.is_empty() || i.id == "default" || !i.optional || enabled.contains(&i.id))
+                                                .count();
+                                        let total_components = manifest.mods.len()
+                                            + manifest.shaderpacks.len()
+                                            + manifest.resourcepacks.len()
+                                            + manifest.include.len();
                                         format!("{}/{}", actual_count, total_components)
                                     } else {
-                                        format!("{} enabled", enabled_count)
+                                        format!("{} enabled", enabled.len())
                                     }
                                 }
                             }
                         }
-                                                
+
                         if installation.update_available {
-                            Fragment {
-                                div { class: "footer-divider" }
-                                div { class: "footer-info-item",
-                                    span { class: "footer-info-label", "STATUS" }
-                                    span { class: "footer-info-value update-available", "Update Available" }
-                                }
+                            div { class: "footer-divider" }
+                            div { class: "footer-info-item",
+                                span { class: "footer-info-label", "STATUS" }
+                                span { class: "footer-info-value update-available", "Update Available" }
                             }
                         }
                     }
-                    
-                    // Action buttons container
+
                     div { class: "footer-actions",
                         button {
                             class: button_class,
@@ -1794,7 +1666,6 @@ fn ProgressView(
     max: i64,
     status: String,
     title: String,
-    on_complete: Option<EventHandler<()>>, // Add callback for completion
 ) -> Element {
     // Calculate percentage accurately
     let percentage = if max > 0 { 
@@ -1803,66 +1674,32 @@ fn ProgressView(
         0 
     };
     
-    // FIXED: Proper completion detection - must be exact match and status indicates completion
-    let is_complete = value >= max && max > 0 && value > 0 && (
-        status.contains("completed") || 
-        status.contains("Complete") || 
-        status.contains("successfully") ||
-        status.contains("Installation completed successfully!") ||
-        (percentage >= 100 && status.contains("success"))
-    );
-    
-    debug!("Progress: {}/{}, {}%, complete: {}, status: '{}'", value, max, percentage, is_complete, status);
-    
-    // Auto-close when actually complete
-    if is_complete {
-        use_effect({
-            let on_complete = on_complete.clone();
-            move || {
-                debug!("Installation complete, scheduling auto-close");
-                spawn(async move {
-                    // Brief delay to show completion
-                    tokio::time::sleep(tokio::time::Duration::from_millis(800)).await;
-                    debug!("Auto-closing progress window");
-                    if let Some(callback) = on_complete {
-                        callback.call(());
-                    }
-                });
-            }
-        });
-    }
-    
+    // The installer sets 100% only once everything is saved; the page closes this view
+    let is_complete = max > 0 && value >= max;
+
     // Display status with proper completion handling
     let display_status = if is_complete {
         "Installation completed successfully!".to_string()
     } else if status.is_empty() {
         format!("Processing... {}%", percentage)
-    } else if percentage >= 99 && !is_complete {
-        format!("{} - Finalizing...", status)
     } else {
         status.clone()
     };
     
-    // Determine current step based on percentage
+    // Stage from the percentage: preparing below 5%, downloading up to 90%, then finishing
     let current_step = if is_complete {
         "complete"
     } else if percentage >= 90 {
         "finish"
-    } else if percentage >= 60 {
-        "configure"
-    } else if percentage >= 30 {
-        "extract"
-    } else if percentage > 0 {
+    } else if percentage >= 5 {
         "download"
     } else {
         "prepare"
     };
-    
+
     let steps = vec![
         ("prepare", "Prepare"),
         ("download", "Download"),
-        ("extract", "Extract"),
-        ("configure", "Configure"),
         ("finish", "Finish"),
         ("complete", "Complete"),
     ];
@@ -1956,100 +1793,54 @@ fn ProgressView(
     }
 }
 
-/// New header component with tabs - updated to display tab groups 1-3 in main row
+/// Home page header: logo and title, installations menu on the right.
 #[component]
 fn AppHeader(
     installations: Signal<Vec<Installation>>,
-    current_installation_id: Signal<Option<String>>,
     on_select_installation: EventHandler<String>,
-    on_go_home: EventHandler<()>,
-    show_installation_tabs: bool,
 ) -> Element {
     let icon_base64 = {
         use base64::{Engine, engine::general_purpose::STANDARD};
         STANDARD.encode(include_bytes!("assets/icon.png"))
     };
-    
-    // For home page - show simple header with home/installations navigation
-    if !show_installation_tabs {
-        return rsx! {
-            header { class: "modern-header",
-                div { class: "header-left",
-                    img { 
-                        class: "header-logo", 
-                        src: "data:image/png;base64,{icon_base64}",
-                        alt: "Logo"
-                    }
-                    h1 { class: "header-title", "MAJESTIC OVERHAUL" }
+
+    rsx! {
+        header { class: "modern-header",
+            div { class: "header-left",
+                img {
+                    class: "header-logo",
+                    src: "data:image/png;base64,{icon_base64}",
+                    alt: "Logo"
                 }
-                
-                div { class: "header-center",
-                    button { 
-                        class: if current_installation_id.read().is_none() { 
-                            "nav-tab active" 
-                        } else { 
-                            "nav-tab" 
-                        },
-                        onclick: move |_| on_go_home.call(()),
-                        "Home"
-                    }
-                    
-                    // Direct installation tabs - CHANGED FROM take(3) TO take(2)
-                    for installation in installations().iter().take(2) {
-                        {
-                            let id = installation.id.clone();
-                            let name = installation.name.clone();
-                            let is_active = current_installation_id.read().as_ref().map_or(false, |current_id| current_id == &id);
-                            
-                            rsx! {
-                                button {
-                                    class: if is_active { "nav-tab active" } else { "nav-tab" },
-                                    onclick: move |_| on_select_installation.call(id.clone()),
-                                    "{name}"
-                                }
-                            }
-                        }
-                    }
-                    
-                    // More dropdown if needed
-                    if installations().len() > 2 {
-                        div { class: "dropdown",
-                            button { class: "nav-tab", "More ▼" }
-                            div { class: "dropdown-content",
-                                // CHANGED FROM skip(3) TO skip(2)
-                                for installation in installations().iter().skip(2) {
-                                    {
-                                        let id = installation.id.clone();
-                                        let name = installation.name.clone();
-                                        let is_active = current_installation_id.read().as_ref().map_or(false, |current_id| current_id == &id);
-                                        
-                                        rsx! {
-                                            button {
-                                                class: if is_active { "dropdown-item active" } else { "dropdown-item" },
-                                                onclick: move |_| on_select_installation.call(id.clone()),
-                                                "{name}"
-                                            }
-                                        }
+                h1 { class: "header-title", "MAJESTIC OVERHAUL" }
+            }
+
+            div { class: "header-right",
+                div { class: "dropdown installations-menu",
+                    button { class: "nav-tab", "Installations ▾" }
+                    div { class: "dropdown-content",
+                        for installation in installations() {
+                            {
+                                let id = installation.id.clone();
+                                rsx! {
+                                    button {
+                                        class: "dropdown-item",
+                                        onclick: move |_| on_select_installation.call(id.clone()),
+                                        "{installation.name}"
                                     }
                                 }
                             }
                         }
-                    }
-                    
-                    // New installation button
-                    button { 
-                        class: "nav-tab",
-                        onclick: move |_| on_select_installation.call("new".to_string()),
-                        "+"
+                        button {
+                            class: "dropdown-item new",
+                            onclick: move |_| on_select_installation.call("new".to_string()),
+                            "+ New installation"
+                        }
                     }
                 }
-
             }
-        };
+        }
     }
-    
-    // If we need installation management tabs (this path might not be used anymore)
-    rsx! { Fragment {} }
 }
 
 #[derive(Debug, Clone)]
@@ -2138,6 +1929,11 @@ use_effect(move || {
     });
 });
 
+    // Particles, preset tilt, click-to-copy and sidebar highlighting
+    use_effect(|| {
+        let _ = eval(include_str!("assets/effects.js"));
+    });
+
     // Modal context for popups
     let mut modal_context = use_context_provider(ModalContext::default);
     
@@ -2161,18 +1957,7 @@ use_effect(move || {
         Some(rsx! {
             AppHeader {
                 installations: installations.clone(),
-                current_installation_id: current_installation_id.clone(),
-                show_installation_tabs: false, // NEW: Never show installation tabs in main header
-                on_select_installation: move |id: String| {
-                    if id == "new" {
-                        current_installation_id.set(Some(id));
-                    } else {
-                        current_installation_id.set(Some(id));
-                    }
-                },
-                on_go_home: move |_| {
-                    current_installation_id.set(None);
-                }
+                on_select_installation: move |id: String| current_installation_id.set(Some(id)),
             }
         })
     } else {
