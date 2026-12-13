@@ -288,7 +288,13 @@ rsx! {
                 div { class: "info-row path-row",
                     div { class: "info-label", "Path:" }
                     div { class: "path-container", 
-                        code { class: "installation-path-code", "{installation_path_display}" }
+                        // Copied by a click handler in effects.js (a real click is needed for clipboard access)
+                        code {
+                            class: "installation-path-code",
+                            title: "Click to copy",
+                            "data-copy": "{installation_path_display}",
+                            "{installation_path_display}"
+                        }
                     }
                 }
             }
