@@ -933,38 +933,29 @@ pub fn SimplifiedInstallationWizard(props: InstallationCreationProps) -> Element
                         }
                     }
 
-                    // Minecraft info section - just to show what they're creating
-                    if let Some(unwrapped_manifest) = universal_manifest.read().as_ref().and_then(|opt| opt.as_ref()) {
-                        div { class: "wizard-section minecraft-info",
-                            div { class: "info-row",
-                                div { class: "info-item",
-                                    span { class: "info-label", "Minecraft:" }
-                                    span { class: "info-value", "{unwrapped_manifest.minecraft_version}" }
-                                }
-                                
-                                div { class: "info-item",
-                                    span { class: "info-label", "Loader:" }
-                                    span { class: "info-value", "{unwrapped_manifest.loader.r#type} {unwrapped_manifest.loader.version}" }
-                                }
-                            }
-                            
-                            // Show what will be included by default
-                            div { class: "default-features-info",
-                                p { class: "info-description", 
-                                    "You can customize further in the next step."
-                                }
-                            }
-                        }
-                    } else {
+                    if universal_manifest.read().as_ref().map_or(true, |m| m.is_none()) {
                         div { class: "loading-section",
                             div { class: "loading-spinner" }
                             div { class: "loading-text", "Loading modpack information..." }
                         }
                     }
                 }
-                
-                // Footer with buttons
+
+                // Footer: what will be installed, and the Create button on the right
                 div { class: "wizard-footer",
+                    if let Some(m) = universal_manifest.read().as_ref().and_then(|opt| opt.as_ref()) {
+                        div { class: "wizard-footer-info",
+                            div { class: "info-item",
+                                span { class: "info-label", "Minecraft" }
+                                span { class: "info-value", "{m.minecraft_version}" }
+                            }
+                            div { class: "info-item",
+                                span { class: "info-label", "Loader" }
+                                span { class: "info-value", "{m.loader.r#type} {m.loader.version}" }
+                            }
+                            span { class: "info-description", "You can customize further in the next step." }
+                        }
+                    }
                     button {
                         class: "create-button",
                         disabled: universal_manifest.read().is_none() || location_kind.is_empty(),
@@ -1018,6 +1009,27 @@ fn sidebar_icon(section: &str) -> Element {
                 rect { x: "6", y: "4", width: "4", height: "4", fill: "currentColor" }
                 rect { x: "14", y: "10", width: "4", height: "4", fill: "currentColor" }
                 rect { x: "8", y: "16", width: "4", height: "4", fill: "currentColor" }
+            }
+        },
+        // Gauge
+        "performance" => rsx! {
+            svg { view_box: "0 0 24 24", width: "24", height: "24", fill: "none", stroke: "currentColor", stroke_width: "2", "shape-rendering": "crispEdges",
+                path { d: "M3 18v-5l3-5 5-3h2l5 3 3 5v5" }
+                path { d: "M12 17l5-6" }
+                rect { x: "10", y: "16", width: "4", height: "4", fill: "currentColor" }
+            }
+        },
+        // Cog
+        "settings" => rsx! {
+            svg { view_box: "0 0 24 24", width: "24", height: "24", fill: "none", stroke: "currentColor", stroke_width: "2", "shape-rendering": "crispEdges",
+                rect { x: "8", y: "8", width: "8", height: "8" }
+                path { d: "M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3" }
+            }
+        },
+        // Back arrow
+        "back" => rsx! {
+            svg { view_box: "0 0 24 24", width: "26", height: "26", fill: "none", stroke: "currentColor", stroke_width: "3", "shape-rendering": "crispEdges",
+                path { d: "M20 12H5M11 5l-7 7 7 7" }
             }
         },
         // Magnifying glass
@@ -1379,30 +1391,25 @@ pub fn InstallationManagementPage(
     });
 
     // Sidebar: open the configure page and scroll to a section
+    // Sidebar: open the configure page and scroll to a section (Presets: the very top)
     let go_to_section = move |section: &'static str| {
         page.set("configure");
         spawn(async move {
             // Let the configure page render first
             tokio::time::sleep(tokio::time::Duration::from_millis(30)).await;
-            let _ = eval(&format!(
-                "document.getElementById('section-{}')?.scrollIntoView({{behavior: 'smooth', block: 'start'}});",
-                section
-            ));
+            let script = if section == "presets" {
+                "document.querySelector('.main-container')?.scrollTo({top: 0, behavior: 'smooth'});".to_string()
+            } else {
+                format!("document.getElementById('section-{}')?.scrollIntoView({{behavior: 'smooth', block: 'start'}});", section)
+            };
+            let _ = eval(&script);
         });
     };
 
-    // Footer: open Performance or Settings (or back to configure), starting at the top
-    let mut toggle_page = move |name: &'static str| {
-        let next = if *page.read() == name { "configure" } else { name };
-        page.set(next);
+    // Sidebar: Performance or Settings page, starting at the top
+    let mut open_page = move |name: &'static str| {
+        page.set(name);
         let _ = eval("document.querySelector('.main-container')?.scrollTo(0, 0);");
-    };
-
-    let footer_tab = move |name: &'static str| match (name, *page.read() == name) {
-        ("performance", true) => "footer-tab tab-performance active",
-        ("performance", false) => "footer-tab tab-performance",
-        (_, true) => "footer-tab tab-settings active",
-        (_, false) => "footer-tab tab-settings",
     };
 
     rsx! {
@@ -1416,6 +1423,20 @@ pub fn InstallationManagementPage(
                 }
             } else {
                 nav { class: "config-sidebar",
+                    // Back: from Performance/Settings to the configure page, from there to home
+                    button {
+                        class: "sidebar-button sidebar-back",
+                        title: if *page.read() == "configure" { "Back to home" } else { "Back to configure" },
+                        onclick: move |_| {
+                            if *page.read() == "configure" {
+                                onback.call(());
+                            } else {
+                                open_page("configure");
+                            }
+                        },
+                        {sidebar_icon("back")}
+                    }
+                    div { class: "sidebar-divider" }
                     for (section, label) in [("presets", "Presets"), ("features", "Features"), ("browse", "Browse")] {
                         button {
                             class: "sidebar-button",
@@ -1427,6 +1448,20 @@ pub fn InstallationManagementPage(
                             },
                             {sidebar_icon(section)}
                         }
+                    }
+                    div { class: "sidebar-divider" }
+                    button {
+                        class: if *page.read() == "performance" { "sidebar-button page-performance active" } else { "sidebar-button page-performance" },
+                        disabled: is_custom_folder,
+                        title: if is_custom_folder { "Performance (custom folder installs: set memory in your own launcher)" } else { "Performance" },
+                        onclick: move |_| open_page("performance"),
+                        {sidebar_icon("performance")}
+                    }
+                    button {
+                        class: if *page.read() == "settings" { "sidebar-button page-settings active" } else { "sidebar-button page-settings" },
+                        title: "Settings",
+                        onclick: move |_| open_page("settings"),
+                        {sidebar_icon("settings")}
                     }
                 }
 
@@ -1504,29 +1539,6 @@ pub fn InstallationManagementPage(
                 }
 
                 footer { class: "modern-footer installation-footer",
-                    div { class: "footer-nav",
-                        button {
-                            class: "footer-back",
-                            title: "Back to home",
-                            onclick: move |_| onback.call(()),
-                            svg { view_box: "0 0 24 24", width: "28", height: "28", fill: "none", stroke: "currentColor", stroke_width: "3", "shape-rendering": "crispEdges",
-                                path { d: "M20 12H5M11 5l-7 7 7 7" }
-                            }
-                        }
-                        button {
-                            class: footer_tab("performance"),
-                            disabled: is_custom_folder,
-                            title: if is_custom_folder { "Custom folder installs: set memory in your own launcher" } else { "" },
-                            onclick: move |_| toggle_page("performance"),
-                            "Performance"
-                        }
-                        button {
-                            class: footer_tab("settings"),
-                            onclick: move |_| toggle_page("settings"),
-                            "Settings"
-                        }
-                    }
-
                     div { class: "footer-info",
                         div { class: "footer-info-item",
                             span { class: "footer-info-label", "MINECRAFT" }
