@@ -26,6 +26,10 @@
     --line: #4d535a;
     --line-hi: #7d858e;
 
+    /* grey buttons: a step lighter than the panels they sit on */
+    --btn: #3b4147;
+    --btn-line: #687079;
+
     /* text */
     --text: #e6e4e0;
     --text-2: #a9adb2;
@@ -44,6 +48,12 @@
     --blue: #4f9ae0;
     --blue-fill: #2b64a3;
     --blue-tint: rgba(79, 154, 224, 0.12);
+
+    /* lighter accents: outline of a coloured button on hover */
+    --green-hi: #a6e8a9;
+    --amber-hi: #ffdc8a;
+    --red-hi: #f7aaa3;
+    --blue-hi: #a8d0f5;
 
     /* dimmer accent outlines: inactive tabs and large sections */
     --green-dim: rgba(92, 184, 96, 0.5);
@@ -253,86 +263,10 @@ img.browse-result-icon {
     white-space: nowrap;
 }
 
-.nav-tab.back-tab {
-    align-items: center;
-    display: flex;
-    font-size: 0.9rem;
-    font-weight: 500;
-    height: auto;
-    justify-content: center;
-    left: auto;
-    margin: 0;
-    min-width: auto;
-    padding: 8px 16px;
-    text-align: center;
-    top: auto;
-    width: auto;
-    z-index: 15;
-}
 
-.nav-tab.tab-browse {
-    align-items: center;
-    display: flex;
-    font-size: 0.9rem;
-    font-weight: 500;
-    height: auto;
-    justify-content: center;
-    margin: 0 2px;
-    min-width: 100px;
-    overflow: visible;
-    padding: 8px 16px;
-    text-align: center;
-    width: 100px;
-    z-index: 1;
-}
 
-.nav-tab.tab-features {
-    align-items: center;
-    display: flex;
-    font-size: 0.9rem;
-    font-weight: 500;
-    height: auto;
-    justify-content: center;
-    margin: 0 2px;
-    min-width: 100px;
-    overflow: visible;
-    padding: 8px 16px;
-    text-align: center;
-    width: 100px;
-    z-index: 1;
-}
 
-.nav-tab.tab-performance {
-    align-items: center;
-    display: flex;
-    font-size: 0.9rem;
-    font-weight: 500;
-    height: auto;
-    justify-content: center;
-    margin: 0 2px;
-    min-width: 100px;
-    overflow: visible;
-    padding: 8px 16px;
-    text-align: center;
-    width: 100px;
-    z-index: 1;
-}
 
-.nav-tab.tab-settings {
-    align-items: center;
-    display: flex;
-    font-size: 0.9rem;
-    font-weight: 500;
-    height: auto;
-    justify-content: center;
-    margin: 0 2px;
-    min-width: 100px;
-    overflow: visible;
-    padding: 8px 16px;
-    text-align: center;
-    width: 100px;
-    z-index: 1;
-}
 
 /* ---------- Home ---------- */
 
@@ -381,9 +315,6 @@ img.browse-result-icon {
     z-index: 2;
 }
 
-.installation-card-content {
-    padding: 32px 24px;
-}
 
 .installation-card-details {
     flex-grow: 1;
@@ -398,18 +329,6 @@ img.browse-result-icon {
     z-index: 2;
 }
 
-.installation-card-icon {
-    align-items: center;
-    display: flex;
-    font-size: 2.5rem;
-    height: 70px;
-    justify-content: center;
-    line-height: 75px;
-    margin-bottom: 20px;
-    margin-left: auto;
-    margin-right: auto;
-    width: 70px;
-}
 
 .installations-grid {
     display: grid;
@@ -959,7 +878,6 @@ img.browse-result-icon {
     padding: 8px 16px;
 }
 
-}
 
 .feature-icon {
     flex-shrink: 0;
@@ -1020,15 +938,6 @@ img.browse-result-icon {
     padding: 8px 0;
 }
 
-.category-toggle-all.toggle-enable {
-    cursor: pointer;
-    font-family: "REGULAR_FONT";
-    font-size: 0.85rem;
-    letter-spacing: 0.5px;
-    min-width: 110px;
-    padding: 8px 16px;
-    text-align: center;
-}
 
 .feature-card-title.feature-link {
     cursor: pointer;
@@ -1135,10 +1044,6 @@ img.browse-result-icon {
     white-space: nowrap;
 }
 
-.browse-notice {
-    margin: 0 0 16px;
-    padding: 12px 16px;
-}
 
 .browse-result {
     align-items: center;
@@ -1631,9 +1536,11 @@ img.browse-result-icon {
     text-align: center;
 }
 
+.particle {
+    pointer-events: none;
+    position: absolute;
 }
 
-}
 
 .view-all-button {
     cursor: pointer;
@@ -1697,18 +1604,7 @@ img.browse-result-icon {
     width: 100%;
 }
 
-.installation-card-content h3 {
-    font-family: "HEADER_FONT";
-    font-size: 1.3rem;
-    letter-spacing: 0.5px;
-    margin: 0 0 8px;
-}
 
-.installation-card-content p {
-    font-size: 0.95rem;
-    line-height: 1.4;
-    margin: 0;
-}
 
 .installation-card-header h3 {
     font-family: "HEADER_FONT";
@@ -2137,7 +2033,6 @@ input {
     font-size: 0.9em;
 }
 
-}
 
 .folder-name {
     font-family: "REGULAR_FONT";
@@ -2495,13 +2390,6 @@ input {
     padding: 16px;
 }
 
-.tab-modified-dot {
-    height: 6px;
-    position: absolute;
-    right: 6px;
-    top: 6px;
-    width: 6px;
-}
 
 .update-badge {
     font-size: 0.75rem;
@@ -2531,7 +2419,6 @@ input {
     z-index: 2000;
 }
 
-}
 
 .warning-main {
     font-size: 1rem;
@@ -2580,23 +2467,7 @@ input {
     margin-right: 0;
 }
 
-.header-center {
-    display: flex;
-    flex: 1 1 0%;
-    justify-content: center;
-    gap: 8px;
-    padding: 0 20px;
-}
 
-.installation-page .header-center {
-    position: relative;
-    z-index: 10;
-    align-items: center;
-    height: 100%;
-    gap: 0;
-    padding: 0;
-    margin: 0 24px;
-}
 
 .cancel-button {
     order: 1;
@@ -2701,9 +2572,6 @@ input {
 }
 
 /* Installation tabs grow to fit their label */
-.installation-page .nav-tab:not(.back-tab) {
-    width: auto;
-}
 
 .progress-steps {
     box-sizing: border-box;
@@ -2750,7 +2618,6 @@ input {
 .progress-container,
 .error-syntax-container,
 .dropdown-content,
-.feature-filter-container,
 .wizard-content,
 .optional-features-wrapper {
     background: var(--s1);
@@ -2786,7 +2653,6 @@ input {
     background: var(--s2);
 }
 
-.installation-card-content,
 .error-syntax-content {
     background: transparent;
 }
@@ -2811,10 +2677,6 @@ input {
     background: rgba(22, 24, 27, 0.7);
 }
 
-.installation-card-icon {
-    background: var(--green-fill);
-    color: var(--text);
-}
 
 .feature-icon,
 .browse-result-icon {
@@ -2833,7 +2695,6 @@ input {
 
 .warning-message,
 .reset-cache-warning,
-.browse-notice,
 .location-warning,
 .progress-warning,
 .backup-bulk-actions,
@@ -2885,8 +2746,9 @@ input {
 .nav-tab,
 .close-button,
 .cancel-button,
+.footer-tab,
 .preset-features-count {
-    background: var(--s3);
+    background: var(--btn);
     color: var(--text);
 }
 
@@ -2902,7 +2764,7 @@ input {
 .footer-action-button,
 .main-install-button,
 .feature-toggle-button.enabled,
-.category-toggle-all.toggle-enable,
+.category-toggle-all.enabled,
 .memory-apply-button.changed,
 .browse-add-button,
 .select-preset-button,
@@ -2929,7 +2791,10 @@ input {
 .reset-cache-button,
 .bulk-action-button,
 .retry-button,
-.update-proceed-button {
+.update-proceed-button,
+.footer-action-button.update,
+.category-toggle-all.partial,
+.browse-add-button.queued {
     background: var(--amber-fill);
     color: var(--text);
 }
@@ -2941,14 +2806,12 @@ input {
     color: var(--text);
 }
 
-.settings-action-button.delete-button {
-    background: var(--s3);
-}
-
 /* Disabled buttons that change colour */
 .create-button:disabled,
 .save-button:disabled,
-.restore-confirm-button:disabled {
+.restore-confirm-button:disabled,
+.footer-action-button.up-to-date,
+.footer-action-button.installing {
     background: var(--s3);
     color: var(--text-3);
 }
@@ -2966,11 +2829,18 @@ input {
     background: var(--green-fill);
 }
 
+/* Trending preset, selected: colours swapped, gold text on white */
+.select-preset-button.trending.selected {
+    background: #f3efe6;
+    color: var(--amber-fill);
+}
+
 /* Buttons without a box */
 .error-close,
 .success-close,
 .modal-close,
-.feature-filter-clear {
+.feature-filter-clear,
+.footer-back {
     background: none;
     border: none;
     color: var(--text-2);
@@ -2979,11 +2849,22 @@ input {
 .error-close:hover,
 .success-close:hover,
 .modal-close:hover,
-.feature-filter-clear:hover {
+.feature-filter-clear:hover,
+.footer-back:hover {
     color: var(--text);
 }
 
-.feature-filter {
+/* Search fields: one underlined field, no box inside the section's box */
+.feature-filter-container {
+    background: transparent;
+    border-bottom: var(--pb) solid var(--line);
+}
+
+.feature-filter-container:focus-within {
+    border-bottom-color: var(--line-hi);
+}
+
+.feature-filter-container .feature-filter {
     background: transparent;
     border: none;
     color: var(--text);
@@ -3000,14 +2881,7 @@ input {
     color: var(--text);
 }
 
-.nav-tab.tab-features.active { background: var(--green-tint); }
-.nav-tab.tab-performance.active { background: var(--red-tint); }
-.nav-tab.tab-browse.active { background: var(--amber-tint); }
-.nav-tab.tab-settings.active { background: var(--blue-tint); }
 
-.tab-modified-dot {
-    background: var(--amber);
-}
 
 /* ---------- Badges ---------- */
 
@@ -3145,6 +3019,10 @@ input {
 .browse-result-link:hover {
     color: var(--amber);
     text-decoration: underline;
+}
+
+.dropdown-content {
+    border: var(--pb) solid var(--btn-line);
 }
 
 .dropdown-item {
@@ -3336,6 +3214,404 @@ input {
 }
 
 
+/* ---------- Hover and click: things you can click grow a little ---------- */
+
+button,
+.footer-action-button,
+.feature-toggle-button,
+.sidebar-button {
+    transition: scale 0.12s ease-out;
+}
+
+:is(button, .footer-action-button, .feature-toggle-button):hover:not(:disabled) {
+    scale: 1.05;
+}
+
+:is(button, .footer-action-button, .feature-toggle-button):active:not(:disabled) {
+    scale: 0.95;
+}
+
+/* Rows inside menus stay put */
+.dropdown-item:hover:not(:disabled),
+.dropdown-item:active:not(:disabled) {
+    scale: none;
+}
+
+.feature-card,
+.browse-result,
+.installation-card,
+.location-option,
+.backup-item-mini {
+    transition: scale 0.15s ease-out;
+}
+
+:is(.feature-card, .browse-result, .installation-card, .backup-item-mini):hover {
+    scale: 1.01;
+}
+
+/* ---------- Home ---------- */
+
+.modern-header {
+    display: flex;
+    justify-content: space-between;
+}
+
+.installations-menu .dropdown-content {
+    left: auto;
+    right: 0;
+    margin-top: 0;
+}
+
+.dropdown-item.new {
+    color: var(--green);
+}
+
+.installation-card.new-installation {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    color: var(--text-3);
+    cursor: pointer;
+}
+
+.installation-card.new-installation:hover {
+    color: var(--text);
+}
+
+.new-installation-text {
+    margin: 0;
+    font-size: 1.05rem;
+    color: var(--text-2);
+}
+
+/* ---------- New installation wizard ---------- */
+
+.wizard-header .close-button {
+    left: 16px;
+    right: auto;
+    top: 50%;
+    margin-top: -16px;
+}
+
+.wizard-footer {
+    justify-content: center;
+}
+
+/* ---------- Installation page ---------- */
+
+.main-container.installation-page {
+    height: 100vh;
+    padding: 0 0 100px;
+}
+
+.installation-management-container.installation-page {
+    padding: 0;
+}
+
+.installation-page-content {
+    min-height: 0;
+    padding: 16px 40px 40px 112px;
+}
+
+/* Sidebar with the three sections of the configure page */
+.config-sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 900;
+    width: 72px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding-top: 24px;
+    box-sizing: border-box;
+    background: rgba(13, 14, 16, 0.94);
+    border-right: var(--pb) solid var(--line);
+}
+
+.sidebar-button {
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    color: var(--text-3);
+}
+
+.sidebar-button:hover {
+    color: var(--text);
+}
+
+.sidebar-button[aria-current="true"] {
+    color: var(--green);
+    background: var(--green-tint);
+}
+
+/* Installation name at the very top, then the page title */
+.installation-title {
+    margin: 0 0 8px;
+    text-align: center;
+    font-size: 1rem;
+    letter-spacing: 0.2em;
+    color: var(--text-3);
+}
+
+.page-title {
+    margin: 8px 0 8px;
+    text-align: center;
+    font-size: 2.2rem;
+}
+
+.config-section {
+    scroll-margin-top: 16px;
+    margin-bottom: 48px;
+}
+
+.config-section .section-divider.with-title {
+    margin-top: 32px;
+}
+
+/* Footer: back arrow, Performance and Settings on the left */
+.footer-nav {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.footer-back {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    margin-right: 8px;
+    cursor: pointer;
+}
+
+.footer-tab {
+    position: relative;
+    padding: 8px 16px;
+    font-size: 0.9rem;
+}
+
+.footer-tab.tab-performance.active {
+    background: var(--red-fill);
+}
+
+.footer-tab.tab-settings.active {
+    background: var(--blue-fill);
+}
+
+/* Every state of the Install button has the same size */
+.footer-action-button {
+    min-width: 250px;
+    padding: 16px 40px;
+    font-family: "HEADER_FONT";
+    font-size: 1.1rem;
+    letter-spacing: 1.5px;
+    text-align: center;
+    cursor: pointer;
+}
+
+.footer-action-button:disabled {
+    cursor: default;
+}
+
+/* Gentle pulse while there is something to install */
+.footer-action-button.attention {
+    animation: install-pulse 1.6s ease-in-out infinite;
+}
+
+.footer-action-button.attention:hover {
+    animation: none;
+}
+
+@keyframes install-pulse {
+    0%, 100% { scale: 1; }
+    50% { scale: 1.04; }
+}
+
+/* Particles reached the button: shine and bump */
+.footer-action-button.collecting {
+    animation: install-collect 0.7s ease-out;
+    background-image: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.55) 50%, transparent 65%);
+    background-size: 300% 100%;
+    background-repeat: no-repeat;
+}
+
+@keyframes install-collect {
+    0% { scale: 1; background-position: 120% 0; }
+    25% { scale: 1.12; }
+    100% { scale: 1; background-position: -20% 0; }
+}
+
+.fly-particle {
+    position: fixed;
+    z-index: 5000;
+    pointer-events: none;
+}
+
+/* ---------- Presets ---------- */
+
+/* Visible overflow, so the outline can follow the notched corners */
+.preset-card {
+    overflow: visible;
+    transition: transform 0.15s ease-out;
+}
+
+.preset-card:hover {
+    transform: perspective(800px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)) scale(1.03);
+    z-index: 6;
+}
+
+.preset-card-overlay {
+    margin: 0;
+}
+
+/* ---------- Feature and Browse cards: always the same size ---------- */
+
+.feature-cards-grid .feature-card,
+.browse-result {
+    height: 96px;
+    box-sizing: border-box;
+    flex-wrap: nowrap;
+}
+
+.feature-icon {
+    width: 56px;
+    height: 56px;
+    background: var(--s3);
+}
+
+.feature-title-row,
+.browse-result-title {
+    flex-wrap: nowrap;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.feature-title-row .feature-card-title {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.feature-authors {
+    flex: 0 10 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.feature-info .feature-card-description,
+.browse-result-description {
+    width: auto;
+    padding-right: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.feature-meta {
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.feature-toggle-button,
+.browse-add-button,
+.browse-result-state {
+    flex-shrink: 0;
+    width: 120px;
+    min-width: 120px;
+    box-sizing: border-box;
+    text-align: center;
+}
+
+.feature-cards-grid .feature-card {
+    display: flex;
+    align-items: center;
+    position: relative;
+    max-width: none;
+    width: calc(100% - 30px);
+}
+
+.feature-toggle-button {
+    display: inline-block;
+    align-self: center;
+    margin: 0;
+    padding: 8px 16px;
+    overflow: hidden;
+    position: relative;
+    font-family: "REGULAR_FONT";
+    font-size: 0.85rem;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+}
+
+/* Category button shows the state: ENABLED, PARTIAL or DISABLED */
+.category-toggle-all {
+    width: 110px;
+    padding: 8px 16px;
+    font-family: "REGULAR_FONT";
+    font-size: 0.85rem;
+    letter-spacing: 0.5px;
+    text-align: center;
+    cursor: pointer;
+}
+
+/* Search fields */
+.feature-filter-container {
+    padding: 4px 0;
+    margin: 0 16px 20px;
+}
+
+/* ---------- Browse queue ---------- */
+
+.browse-added-item.queued .browse-added-name {
+    color: var(--green);
+}
+
+.browse-added-item.marked .browse-added-name {
+    color: var(--text-3);
+    text-decoration: line-through;
+}
+
+/* ---------- Settings ---------- */
+
+.installation-path-code[data-copy] {
+    cursor: pointer;
+}
+
+.installation-path-code[data-copy]:hover {
+    color: var(--text);
+    text-decoration: underline;
+}
+
+.installation-path-code.copied::after {
+    content: "  Copied!";
+    color: var(--green);
+}
+
+/* ---------- Notices inside a page ---------- */
+
+.error-notification,
+.success-notification {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 16px;
+    margin: 0 0 16px;
+}
+
+
 /* ========== 4. Pixel-art outlines ==========
 
    Every button, card and panel gets notched corners (--pn) and one outline
@@ -3352,7 +3628,7 @@ input {
 /* Notch size: small (buttons, badges), medium (cards, notices), large (panels).
    Zero specificity, so the outline colours below always win. */
 :where(
-    button:not(.modal-close, .error-close, .success-close, .feature-filter-clear, .dropdown-item),
+    button:not(.modal-close, .error-close, .success-close, .feature-filter-clear, .dropdown-item, .footer-back),
     .nav-tab, .footer-action-button, .feature-toggle-button, .category-count,
     .trending-badge, .update-badge, .preset-features-count, .changelog-version,
     .folder-badge, .backup-type-badge) {
@@ -3360,12 +3636,11 @@ input {
     --pc: var(--line);
 }
 
-:where(.feature-card, .browse-result, .location-option, .browse-notice, .location-warning,
-    .error-notification, .success-notification, .warning-message, .warning-note,
-    .reset-cache-warning, .apply-success-message, .rename-error, .no-search-results,
-    .no-backups-mini, .dropdown-content, .feature-filter-container, .advanced-option,
-    .backup-item-mini, .backup-mode-option, .folder-selection-item, .minecraft-info,
-    .preset-card, .installation-card, .progress-warning, .memory-info-box,
+:where(.feature-card, .browse-result, .location-option, .location-warning, .error-notification,
+    .success-notification, .warning-message, .warning-note, .reset-cache-warning,
+    .apply-success-message, .rename-error, .no-search-results, .no-backups-mini,
+    .advanced-option, .backup-item-mini, .backup-mode-option, .folder-selection-item,
+    .minecraft-info, .preset-card, .installation-card, .progress-warning, .memory-info-box,
     .complete-backup-preview, .backup-bulk-actions, .backup-details-mini) {
     --pn: 6px;
     --pc: var(--line);
@@ -3380,7 +3655,18 @@ input {
 }
 
 /* Outline colours */
-:is(button:not(.modal-close, .error-close, .success-close, .feature-filter-clear, .dropdown-item), .nav-tab, .footer-action-button, .feature-toggle-button):hover:not(:disabled),
+:where(
+    button:not(.modal-close, .error-close, .success-close, .feature-filter-clear, .dropdown-item, .footer-back),
+    .nav-tab, .feature-toggle-button) {
+    --pc: var(--btn-line);
+}
+
+:where(
+    button:not(.modal-close, .error-close, .success-close, .feature-filter-clear, .dropdown-item, .footer-back),
+    .nav-tab, .feature-toggle-button):hover:not(:disabled) {
+    --pc: var(--line-hi);
+}
+
 .feature-card:hover,
 .browse-result:hover,
 .installation-card:hover,
@@ -3391,7 +3677,10 @@ input {
     --pc: var(--line-hi);
 }
 
-.nav-tab.tab-features,
+.sidebar-button {
+    --pc: transparent;
+}
+
 .folder-selection-item.critical,
 .feature-category,
 .settings-section,
@@ -3401,17 +3690,8 @@ input {
     --pc: var(--green-dim);
 }
 
-.nav-tab.tab-settings,
 .folder-selection-item.world-data {
     --pc: var(--blue-dim);
-}
-
-.nav-tab.tab-browse {
-    --pc: var(--amber-dim);
-}
-
-.nav-tab.tab-performance {
-    --pc: var(--red-dim);
 }
 
 .create-button,
@@ -3420,7 +3700,7 @@ input {
 .footer-action-button,
 .main-install-button,
 .feature-toggle-button.enabled,
-.category-toggle-all.toggle-enable,
+.category-toggle-all.enabled,
 .memory-apply-button.changed,
 .browse-add-button,
 .select-preset-button.selected,
@@ -3440,7 +3720,7 @@ input {
 .folder-selection-item.selected,
 .preset-card.selected,
 .changelog-entry[data-importance="major"],
-.nav-tab.tab-features.active {
+.sidebar-button[aria-current="true"] {
     --pc: var(--green);
 }
 
@@ -3455,7 +3735,7 @@ input {
 .update-badge,
 .folder-badge.world-data,
 .backup-type-badge.pre-install,
-.nav-tab.tab-settings.active {
+.footer-tab.tab-settings.active {
     --pc: var(--blue);
 }
 
@@ -3463,28 +3743,34 @@ input {
 .bulk-action-button,
 .retry-button,
 .update-proceed-button,
-.select-preset-button.trending:not(.selected),
+.select-preset-button.trending,
+.footer-action-button.update,
+.category-toggle-all.partial,
+.browse-add-button.queued,
 .trending-badge,
 .backup-type-badge.pre-update,
 .warning-message,
 .reset-cache-warning,
-.browse-notice,
 .location-warning,
 .progress-warning,
 .backup-bulk-actions,
 .memory-info-box,
-.changelog-entry[data-importance="minor"],
-.nav-tab.tab-browse.active {
+.changelog-entry[data-importance="minor"] {
     --pc: var(--amber);
 }
 
-.delete-button:not(.settings-action-button),
+.delete-button,
 .delete-backup-button-mini,
 .error-notification,
 .rename-error,
 .error-syntax-container,
-.nav-tab.tab-performance.active {
+.footer-tab.tab-performance.active {
     --pc: var(--red);
+}
+
+.footer-action-button.up-to-date,
+.footer-action-button.installing {
+    --pc: var(--btn-line);
 }
 
 .create-button:hover:not(:disabled),
@@ -3493,10 +3779,14 @@ input {
 .footer-action-button:hover:not(:disabled),
 .main-install-button:hover:not(:disabled),
 .feature-toggle-button.enabled:hover:not(:disabled),
-.category-toggle-all.toggle-enable:hover:not(:disabled),
+.category-toggle-all.enabled:hover:not(:disabled),
 .memory-apply-button.changed:hover:not(:disabled),
 .browse-add-button:hover:not(:disabled),
-.select-preset-button:hover:not(:disabled),
+.select-preset-button.selected:hover:not(:disabled),
+.preset-card.selected:hover {
+    --pc: var(--green-hi);
+}
+
 .backup-button:hover:not(:disabled),
 .backup-config-button:hover:not(:disabled),
 .folder-button:hover:not(:disabled),
@@ -3505,50 +3795,63 @@ input {
 .restore-button-mini:hover:not(:disabled),
 .restore-confirm-button:hover:not(:disabled),
 .secondary-button:hover:not(:disabled),
+.footer-tab.tab-settings.active:hover:not(:disabled) {
+    --pc: var(--blue-hi);
+}
+
 .reset-cache-button:hover:not(:disabled),
 .bulk-action-button:hover:not(:disabled),
 .retry-button:hover:not(:disabled),
 .update-proceed-button:hover:not(:disabled),
+.select-preset-button.trending:hover:not(:disabled),
+.footer-action-button.update:hover:not(:disabled),
+.category-toggle-all.partial:hover:not(:disabled),
+.browse-add-button.queued:hover:not(:disabled) {
+    --pc: var(--amber-hi);
+}
+
 .delete-button:hover:not(:disabled),
 .delete-backup-button-mini:hover:not(:disabled),
-.nav-tab.active:hover:not(:disabled) {
-    --pc: var(--text);
+.footer-tab.tab-performance.active:hover:not(:disabled) {
+    --pc: var(--red-hi);
 }
 
 /* Zero specificity, so elements positioned absolute/fixed above keep that */
 :where(
-    button:not(.modal-close, .error-close, .success-close, .feature-filter-clear, .dropdown-item),
+    button:not(.modal-close, .error-close, .success-close, .feature-filter-clear, .dropdown-item, .footer-back),
     .nav-tab, .footer-action-button, .feature-toggle-button, .category-count,
     .trending-badge, .update-badge, .preset-features-count, .changelog-version,
     .folder-badge, .backup-type-badge, .feature-card, .browse-result, .location-option,
-    .browse-notice, .location-warning, .error-notification, .success-notification,
-    .warning-message, .warning-note, .reset-cache-warning, .apply-success-message,
-    .rename-error, .no-search-results, .no-backups-mini, .dropdown-content,
-    .feature-filter-container, .advanced-option, .backup-item-mini, .backup-mode-option,
-    .folder-selection-item, .minecraft-info, .preset-card, .installation-card,
-    .progress-warning, .memory-info-box, .complete-backup-preview, .backup-bulk-actions,
-    .backup-details-mini, .feature-category, .optional-features-wrapper, .browse-added,
-    .settings-section, .performance-section, .backup-expanded-section,
-    .changelog-container, .changelog-entry, .stats-container, .safety-info,
-    .installation-wizard, .modal-container, .progress-container, .error-syntax-container) {
+    .location-warning, .error-notification, .success-notification, .warning-message,
+    .warning-note, .reset-cache-warning, .apply-success-message, .rename-error,
+    .no-search-results, .no-backups-mini, .advanced-option, .backup-item-mini,
+    .backup-mode-option, .folder-selection-item, .minecraft-info, .preset-card,
+    .installation-card, .progress-warning, .memory-info-box, .complete-backup-preview,
+    .backup-bulk-actions, .backup-details-mini, .feature-category,
+    .optional-features-wrapper, .browse-added, .settings-section, .performance-section,
+    .backup-expanded-section, .changelog-container, .changelog-entry, .stats-container,
+    .safety-info, .installation-wizard, .modal-container, .progress-container,
+    .error-syntax-container) {
     position: relative;
 }
 
 :is(
-    button:not(.modal-close, .error-close, .success-close, .feature-filter-clear, .dropdown-item),
+    button:not(.modal-close, .error-close, .success-close, .feature-filter-clear, .dropdown-item, .footer-back),
     .nav-tab, .footer-action-button, .feature-toggle-button, .category-count,
     .trending-badge, .update-badge, .preset-features-count, .changelog-version,
     .folder-badge, .backup-type-badge, .feature-card, .browse-result, .location-option,
-    .browse-notice, .location-warning, .error-notification, .success-notification,
-    .warning-message, .warning-note, .reset-cache-warning, .apply-success-message,
-    .rename-error, .no-search-results, .no-backups-mini, .dropdown-content,
-    .feature-filter-container, .advanced-option, .backup-item-mini, .backup-mode-option,
-    .folder-selection-item, .minecraft-info, .preset-card, .installation-card,
-    .progress-warning, .memory-info-box, .complete-backup-preview, .backup-bulk-actions,
-    .backup-details-mini, .feature-category, .optional-features-wrapper, .browse-added,
-    .settings-section, .performance-section, .backup-expanded-section,
-    .changelog-container, .changelog-entry, .stats-container, .safety-info,
-    .installation-wizard, .modal-container, .progress-container, .error-syntax-container) {
+    .location-warning, .error-notification, .success-notification, .warning-message,
+    .warning-note, .reset-cache-warning, .apply-success-message, .rename-error,
+    .no-search-results, .no-backups-mini, .advanced-option, .backup-item-mini,
+    .backup-mode-option, .folder-selection-item, .minecraft-info, .preset-card,
+    .installation-card, .progress-warning, .memory-info-box, .complete-backup-preview,
+    .backup-bulk-actions, .backup-details-mini, .feature-category,
+    .optional-features-wrapper, .browse-added, .settings-section, .performance-section,
+    .backup-expanded-section, .changelog-container, .changelog-entry, .stats-container,
+    .safety-info, .installation-wizard, .modal-container, .progress-container,
+    .error-syntax-container) {
+    /* the outline sits in the border area, so clipping overflow would cut it off */
+    overflow: visible !important;
     border: var(--pb) solid var(--pc);
     /* hides the element's own border; the outline is drawn below */
     border-image: linear-gradient(transparent, transparent) 0 fill / 0;
@@ -3562,41 +3865,41 @@ input {
 
 /* Buttons: darker bottom half */
 :is(
-    button:not(.modal-close, .error-close, .success-close, .feature-filter-clear, .dropdown-item):not(.location-option),
+    button:not(.modal-close, .error-close, .success-close, .feature-filter-clear, .dropdown-item, .footer-back):not(.location-option, .sidebar-button),
     .nav-tab, .footer-action-button, .feature-toggle-button) {
     border-image: linear-gradient(to bottom, transparent 50%, rgba(0, 0, 0, 0.25) 50%) 0 fill / 0;
 }
 
 :is(
-    button:not(.modal-close, .error-close, .success-close, .feature-filter-clear, .dropdown-item),
+    button:not(.modal-close, .error-close, .success-close, .feature-filter-clear, .dropdown-item, .footer-back),
     .nav-tab, .footer-action-button, .feature-toggle-button, .category-count,
     .trending-badge, .update-badge, .preset-features-count, .changelog-version,
     .folder-badge, .backup-type-badge, .feature-card, .browse-result, .location-option,
-    .browse-notice, .location-warning, .error-notification, .success-notification,
-    .warning-message, .warning-note, .reset-cache-warning, .apply-success-message,
-    .rename-error, .no-search-results, .no-backups-mini, .dropdown-content,
-    .feature-filter-container, .advanced-option, .backup-item-mini, .backup-mode-option,
-    .folder-selection-item, .minecraft-info, .preset-card, .installation-card,
-    .progress-warning, .memory-info-box, .complete-backup-preview, .backup-bulk-actions,
-    .backup-details-mini, .feature-category, .optional-features-wrapper, .browse-added,
-    .settings-section, .performance-section, .backup-expanded-section,
-    .changelog-container, .changelog-entry, .stats-container, .safety-info,
-    .installation-wizard, .modal-container, .progress-container, .error-syntax-container)::before,
+    .location-warning, .error-notification, .success-notification, .warning-message,
+    .warning-note, .reset-cache-warning, .apply-success-message, .rename-error,
+    .no-search-results, .no-backups-mini, .advanced-option, .backup-item-mini,
+    .backup-mode-option, .folder-selection-item, .minecraft-info, .preset-card,
+    .installation-card, .progress-warning, .memory-info-box, .complete-backup-preview,
+    .backup-bulk-actions, .backup-details-mini, .feature-category,
+    .optional-features-wrapper, .browse-added, .settings-section, .performance-section,
+    .backup-expanded-section, .changelog-container, .changelog-entry, .stats-container,
+    .safety-info, .installation-wizard, .modal-container, .progress-container,
+    .error-syntax-container)::before,
 :is(
-    button:not(.modal-close, .error-close, .success-close, .feature-filter-clear, .dropdown-item),
+    button:not(.modal-close, .error-close, .success-close, .feature-filter-clear, .dropdown-item, .footer-back),
     .nav-tab, .footer-action-button, .feature-toggle-button, .category-count,
     .trending-badge, .update-badge, .preset-features-count, .changelog-version,
     .folder-badge, .backup-type-badge, .feature-card, .browse-result, .location-option,
-    .browse-notice, .location-warning, .error-notification, .success-notification,
-    .warning-message, .warning-note, .reset-cache-warning, .apply-success-message,
-    .rename-error, .no-search-results, .no-backups-mini, .dropdown-content,
-    .feature-filter-container, .advanced-option, .backup-item-mini, .backup-mode-option,
-    .folder-selection-item, .minecraft-info, .preset-card, .installation-card,
-    .progress-warning, .memory-info-box, .complete-backup-preview, .backup-bulk-actions,
-    .backup-details-mini, .feature-category, .optional-features-wrapper, .browse-added,
-    .settings-section, .performance-section, .backup-expanded-section,
-    .changelog-container, .changelog-entry, .stats-container, .safety-info,
-    .installation-wizard, .modal-container, .progress-container, .error-syntax-container)::after {
+    .location-warning, .error-notification, .success-notification, .warning-message,
+    .warning-note, .reset-cache-warning, .apply-success-message, .rename-error,
+    .no-search-results, .no-backups-mini, .advanced-option, .backup-item-mini,
+    .backup-mode-option, .folder-selection-item, .minecraft-info, .preset-card,
+    .installation-card, .progress-warning, .memory-info-box, .complete-backup-preview,
+    .backup-bulk-actions, .backup-details-mini, .feature-category,
+    .optional-features-wrapper, .browse-added, .settings-section, .performance-section,
+    .backup-expanded-section, .changelog-container, .changelog-entry, .stats-container,
+    .safety-info, .installation-wizard, .modal-container, .progress-container,
+    .error-syntax-container)::after {
     content: "";
     display: block;
     position: absolute;
@@ -3606,25 +3909,26 @@ input {
     border-image: none;
     background: none;
     pointer-events: none;
-    z-index: 1;
+    /* above children like card headers (z-index 2) that would cover the corners */
+    z-index: 4;
 }
 
 /* Left and right edges, plus the horizontal step at each corner */
 :is(
-    button:not(.modal-close, .error-close, .success-close, .feature-filter-clear, .dropdown-item),
+    button:not(.modal-close, .error-close, .success-close, .feature-filter-clear, .dropdown-item, .footer-back),
     .nav-tab, .footer-action-button, .feature-toggle-button, .category-count,
     .trending-badge, .update-badge, .preset-features-count, .changelog-version,
     .folder-badge, .backup-type-badge, .feature-card, .browse-result, .location-option,
-    .browse-notice, .location-warning, .error-notification, .success-notification,
-    .warning-message, .warning-note, .reset-cache-warning, .apply-success-message,
-    .rename-error, .no-search-results, .no-backups-mini, .dropdown-content,
-    .feature-filter-container, .advanced-option, .backup-item-mini, .backup-mode-option,
-    .folder-selection-item, .minecraft-info, .preset-card, .installation-card,
-    .progress-warning, .memory-info-box, .complete-backup-preview, .backup-bulk-actions,
-    .backup-details-mini, .feature-category, .optional-features-wrapper, .browse-added,
-    .settings-section, .performance-section, .backup-expanded-section,
-    .changelog-container, .changelog-entry, .stats-container, .safety-info,
-    .installation-wizard, .modal-container, .progress-container, .error-syntax-container)::before {
+    .location-warning, .error-notification, .success-notification, .warning-message,
+    .warning-note, .reset-cache-warning, .apply-success-message, .rename-error,
+    .no-search-results, .no-backups-mini, .advanced-option, .backup-item-mini,
+    .backup-mode-option, .folder-selection-item, .minecraft-info, .preset-card,
+    .installation-card, .progress-warning, .memory-info-box, .complete-backup-preview,
+    .backup-bulk-actions, .backup-details-mini, .feature-category,
+    .optional-features-wrapper, .browse-added, .settings-section, .performance-section,
+    .backup-expanded-section, .changelog-container, .changelog-entry, .stats-container,
+    .safety-info, .installation-wizard, .modal-container, .progress-container,
+    .error-syntax-container)::before {
     top: calc(var(--pn) - var(--pb));
     bottom: calc(var(--pn) - var(--pb));
     left: calc(-1 * var(--pb));
@@ -3637,20 +3941,20 @@ input {
 
 /* Top and bottom edges, plus the vertical step at each corner */
 :is(
-    button:not(.modal-close, .error-close, .success-close, .feature-filter-clear, .dropdown-item),
+    button:not(.modal-close, .error-close, .success-close, .feature-filter-clear, .dropdown-item, .footer-back),
     .nav-tab, .footer-action-button, .feature-toggle-button, .category-count,
     .trending-badge, .update-badge, .preset-features-count, .changelog-version,
     .folder-badge, .backup-type-badge, .feature-card, .browse-result, .location-option,
-    .browse-notice, .location-warning, .error-notification, .success-notification,
-    .warning-message, .warning-note, .reset-cache-warning, .apply-success-message,
-    .rename-error, .no-search-results, .no-backups-mini, .dropdown-content,
-    .feature-filter-container, .advanced-option, .backup-item-mini, .backup-mode-option,
-    .folder-selection-item, .minecraft-info, .preset-card, .installation-card,
-    .progress-warning, .memory-info-box, .complete-backup-preview, .backup-bulk-actions,
-    .backup-details-mini, .feature-category, .optional-features-wrapper, .browse-added,
-    .settings-section, .performance-section, .backup-expanded-section,
-    .changelog-container, .changelog-entry, .stats-container, .safety-info,
-    .installation-wizard, .modal-container, .progress-container, .error-syntax-container)::after {
+    .location-warning, .error-notification, .success-notification, .warning-message,
+    .warning-note, .reset-cache-warning, .apply-success-message, .rename-error,
+    .no-search-results, .no-backups-mini, .advanced-option, .backup-item-mini,
+    .backup-mode-option, .folder-selection-item, .minecraft-info, .preset-card,
+    .installation-card, .progress-warning, .memory-info-box, .complete-backup-preview,
+    .backup-bulk-actions, .backup-details-mini, .feature-category,
+    .optional-features-wrapper, .browse-added, .settings-section, .performance-section,
+    .backup-expanded-section, .changelog-container, .changelog-entry, .stats-container,
+    .safety-info, .installation-wizard, .modal-container, .progress-container,
+    .error-syntax-container)::after {
     top: calc(-1 * var(--pb));
     bottom: calc(-1 * var(--pb));
     left: calc(var(--pn) - var(--pb));
