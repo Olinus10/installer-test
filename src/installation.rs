@@ -102,6 +102,16 @@ pub struct Installation {
     // Launcher and versioning information
     pub launcher_type: String,    // "vanilla", "multimc", etc.
     pub universal_version: String, // Which version of the universal modpack this uses
+
+    /// Manifest this installation installs and updates from (universal.json, or
+    /// universal-test.json for the second Minecraft version). Older installations
+    /// have no value saved and use the main manifest.
+    #[serde(default = "default_manifest_file")]
+    pub manifest_file: String,
+}
+
+fn default_manifest_file() -> String {
+    crate::universal::MAIN_MANIFEST.to_string()
 }
 
 impl Installation {
@@ -146,6 +156,7 @@ impl Installation {
             update_available: false,
             launcher_type,
             universal_version,
+            manifest_file: default_manifest_file(),
             preset_update_available: false,
             base_preset_id: Some(preset.id.clone()),
             base_preset_version: preset.preset_version.clone(),
@@ -195,6 +206,7 @@ impl Installation {
             update_available: false,
             launcher_type,
             universal_version,
+            manifest_file: default_manifest_file(),
             preset_update_available: false,
             base_preset_id: None,
             base_preset_version: None,
@@ -1263,7 +1275,7 @@ let metadata = BackupMetadata {
         progress_callback: F
     ) -> Result<Vec<crate::FailedItem>, String> {
         // Get the universal manifest
-        let universal_manifest = crate::universal::load_universal_manifest(http_client, None).await
+        let universal_manifest = crate::universal::load_universal_manifest(http_client, &self.manifest_file).await
             .map_err(|e| format!("Failed to load universal manifest: {}", e))?;
         
         // Convert universal manifest to regular manifest with our enabled features
@@ -1286,6 +1298,7 @@ let metadata = BackupMetadata {
             update_available: self.update_available,
             modpack_source: "Wynncraft-Overhaul/majestic-overhaul/".to_string(),
             modpack_branch: "master".to_string(),
+            manifest_file: self.manifest_file.clone(),
             enabled_features: self.enabled_features.clone(),
             launcher: Some(launcher),
             local_manifest: None,
@@ -1303,7 +1316,7 @@ let metadata = BackupMetadata {
 
     pub async fn check_for_updates(&mut self, http_client: &CachedHttpClient, presets: &[Preset]) -> Result<bool, String> {
         // Check modpack updates using semantic version comparison
-        let universal_manifest = crate::universal::load_universal_manifest(http_client, None).await
+        let universal_manifest = crate::universal::load_universal_manifest(http_client, &self.manifest_file).await
             .map_err(|e| format!("Failed to load universal manifest: {}", e))?;
         
         // Use the compare_versions function for modpack version
@@ -1399,7 +1412,7 @@ let metadata = BackupMetadata {
     // Update the installation after successful install/update
     pub async fn complete_installation(&mut self, http_client: &CachedHttpClient) -> Result<(), String> {
         // Load latest manifest to get current version
-        let universal_manifest = crate::universal::load_universal_manifest(http_client, None).await
+        let universal_manifest = crate::universal::load_universal_manifest(http_client, &self.manifest_file).await
             .map_err(|e| format!("Failed to load universal manifest: {}", e))?;
         
         // Update installation state
@@ -1549,7 +1562,7 @@ let metadata = BackupMetadata {
     pub async fn initialize_with_universal_defaults(&mut self, http_client: &CachedHttpClient) -> Result<(), String> {
         debug!("Initializing installation '{}' with universal defaults", self.name);
         
-        let universal_manifest = crate::universal::load_universal_manifest(http_client, None).await
+        let universal_manifest = crate::universal::load_universal_manifest(http_client, &self.manifest_file).await
             .map_err(|e| format!("Failed to load universal manifest: {}", e))?;
         
         let mut features = vec!["default".to_string()];
@@ -1648,7 +1661,7 @@ let metadata = BackupMetadata {
         debug!("Completing installation for '{}' while preserving user choices", self.name);
         
         // Load latest manifest to get current version
-        let universal_manifest = crate::universal::load_universal_manifest(http_client, None).await
+        let universal_manifest = crate::universal::load_universal_manifest(http_client, &self.manifest_file).await
             .map_err(|e| format!("Failed to load universal manifest: {}", e))?;
         
         // Preserve user's enabled features - this is critical
@@ -1685,7 +1698,7 @@ let metadata = BackupMetadata {
 
     // Method to initialize enabled features based on universal manifest
     pub async fn initialize_default_features(&mut self, http_client: &CachedHttpClient) -> Result<(), String> {
-        let universal_manifest = crate::universal::load_universal_manifest(http_client, None).await
+        let universal_manifest = crate::universal::load_universal_manifest(http_client, &self.manifest_file).await
             .map_err(|e| format!("Failed to load universal manifest: {}", e))?;
         
         let mut features = vec!["default".to_string()];
