@@ -75,16 +75,9 @@ const ATTEMPTS: usize = 3;
 const WAIT_BETWEEN_ATTEMPTS: Duration = Duration::from_secs(20);
 
 /// Folder in the app-data directory holding installations, config and logs.
-/// Tester builds use their own folder so test installs never touch live ones.
-#[cfg(not(feature = "tester"))]
 pub const APP_DIR: &str = ".WC_OVHL";
-#[cfg(feature = "tester")]
-pub const APP_DIR: &str = ".WC_OVHL-test";
 
-#[cfg(not(feature = "tester"))]
 const WINDOW_TITLE: &str = "Majestic Overhaul Installer";
-#[cfg(feature = "tester")]
-const WINDOW_TITLE: &str = "Majestic Overhaul Installer (Tester)";
 
 fn validate_safe_path(base: &Path, user_path: &str) -> Result<PathBuf, String> {
     // Reject obvious traversal attempts
@@ -1697,7 +1690,7 @@ async fn install<F: FnMut(InstallProgress) + Clone>(installer_profile: &Installe
     info!("Installing modpack");
     
     // Get the universal manifest to properly determine what should be installed
-    let universal_manifest = match crate::universal::load_universal_manifest(&installer_profile.http_client, None).await {
+    let universal_manifest = match crate::universal::load_universal_manifest(&installer_profile.http_client, &installer_profile.manifest_file).await {
         Ok(manifest) => manifest,
         Err(e) => {
             error!("Failed to load universal manifest: {:?}", e);
@@ -2604,6 +2597,8 @@ struct InstallerProfile {
     update_available: bool,
     modpack_source: String,
     modpack_branch: String,
+    /// universal.json or universal-test.json
+    manifest_file: String,
     enabled_features: Vec<String>,
     launcher: Option<Launcher>,
     local_manifest: Option<Manifest>,
@@ -2616,6 +2611,7 @@ impl PartialEq for InstallerProfile {
         self.update_available == other.update_available && 
         self.modpack_source == other.modpack_source && 
         self.modpack_branch == other.modpack_branch && 
+        self.manifest_file == other.manifest_file && 
         self.enabled_features == other.enabled_features && 
         self.launcher == other.launcher && 
         self.local_manifest == other.local_manifest
