@@ -8,7 +8,7 @@ use log::{debug, error, warn};
 use crate::Installation;
 use crate::CachedHttpClient;
 use crate::changelog::Changelog as ChangelogData;
-use crate::universal::ManifestError;
+use crate::universal::{ManifestError, UniversalManifest};
 use crate::launcher::FeaturesTab;
 use crate::launcher::PerformanceTab;
 
@@ -592,11 +592,9 @@ pub fn SimplifiedInstallationWizard(props: InstallationCreationProps) -> Element
         let mut manifest_error = manifest_error_clone.clone();
         async move {
             debug!("Loading universal manifest...");
-            // Live builds use the CDN (avoids GitHub rate limits); tester builds read
-            // GitHub directly so manifest edits show up without CDN caching.
+            // The CDN avoids GitHub rate limits
             let cdn_url = "https://cdn.jsdelivr.net/gh/Wynncraft-Overhaul/majestic-overhaul@latest/universal.json";
-            let url = if cfg!(feature = "tester") { None } else { Some(cdn_url) };
-            match crate::universal::load_universal_manifest(&crate::CachedHttpClient::new(), url).await {
+            match crate::universal::load_universal_manifest_from(&crate::CachedHttpClient::new(), cdn_url, crate::universal::MAIN_MANIFEST).await {
                 Ok(manifest) => {
                     debug!("Successfully loaded universal manifest: {}", manifest.name);
                     Some(manifest)
@@ -612,6 +610,29 @@ pub fn SimplifiedInstallationWizard(props: InstallationCreationProps) -> Element
         }
     });
     
+    // Second Minecraft version (universal-test.json), offered unless it says "test-enabled": false.
+    // Read from GitHub directly so edits show up without CDN caching.
+    let test_manifest = use_resource(|| async {
+        match crate::universal::load_universal_manifest(&crate::CachedHttpClient::new(), crate::universal::TEST_MANIFEST).await {
+            Ok(manifest) if manifest.test_enabled => Some(manifest),
+            Ok(_) => None,
+            Err(e) => {
+                debug!("No second version offered: {}", e);
+                None
+            }
+        }
+    });
+    let mut use_test_manifest = use_signal(|| false);
+    // The manifest the new installation will use
+    let chosen_manifest = move || -> Option<UniversalManifest> {
+        if *use_test_manifest.read() {
+            if let Some(Some(test)) = test_manifest.read().as_ref() {
+                return Some(test.clone());
+            }
+        }
+        universal_manifest.read().as_ref().and_then(|m| m.clone())
+    };
+
     // Function to create the installation
     let create_installation = move |_| {
         debug!("Creating installation with name: {}", name.read());
@@ -653,8 +674,9 @@ pub fn SimplifiedInstallationWizard(props: InstallationCreationProps) -> Element
             custom_folder = Some(folder);
         }
 
-        // Get the universal manifest for Minecraft version and loader information
-        if let Some(unwrapped_manifest) = universal_manifest.read().as_ref().and_then(|opt| opt.as_ref()) {
+        // The chosen manifest gives the Minecraft version and loader
+        let is_test = *use_test_manifest.read() && matches!(test_manifest.read().as_ref(), Some(Some(_)));
+        if let Some(unwrapped_manifest) = chosen_manifest().as_ref() {
             let minecraft_version = unwrapped_manifest.minecraft_version.clone();
             let loader_type = unwrapped_manifest.loader.r#type.clone();
             let loader_version = unwrapped_manifest.loader.version.clone();
@@ -668,6 +690,9 @@ pub fn SimplifiedInstallationWizard(props: InstallationCreationProps) -> Element
                 selected_location,
                 unwrapped_manifest.modpack_version.clone(),
             );
+            if is_test {
+                installation.manifest_file = crate::universal::TEST_MANIFEST.to_string();
+            }
             if let Some(folder) = &custom_folder {
                 if let Err(e) = std::fs::write(folder.join(crate::FOLDER_MARKER), &installation.id) {
                     installation_error.set(Some(format!("Could not write to {}: {}", folder.display(), e)));
@@ -829,6 +854,29 @@ pub fn SimplifiedInstallationWizard(props: InstallationCreationProps) -> Element
                     }
                     
                     // Install location section
+                    // Only when a second Minecraft version is offered
+                    if let (Some(Some(main)), Some(Some(test))) = (universal_manifest.read().as_ref(), test_manifest.read().as_ref()) {
+                        div { class: "wizard-section",
+                            h3 { "Minecraft Version" }
+                            div { class: "location-options version-options",
+                                button {
+                                    class: if !*use_test_manifest.read() { "location-option selected" } else { "location-option" },
+                                    r#type: "button",
+                                    onclick: move |_| use_test_manifest.set(false),
+                                    span { class: "location-option-title", "Minecraft {main.minecraft_version}" }
+                                    span { class: "location-option-desc", "Modpack {main.modpack_version}" }
+                                }
+                                button {
+                                    class: if *use_test_manifest.read() { "location-option selected" } else { "location-option" },
+                                    r#type: "button",
+                                    onclick: move |_| use_test_manifest.set(true),
+                                    span { class: "location-option-title", "Minecraft {test.minecraft_version}" }
+                                    span { class: "location-option-desc", "Modpack {test.modpack_version}" }
+                                }
+                            }
+                        }
+                    }
+
                     div { class: "wizard-section",
                         h3 { "Install Location" }
                         div { class: "location-options",
@@ -923,7 +971,7 @@ pub fn SimplifiedInstallationWizard(props: InstallationCreationProps) -> Element
                                 }
                             }
                             div { class: "location-warning",
-                                if let Some(m) = universal_manifest.read().as_ref().and_then(|opt| opt.as_ref()) {
+                                if let Some(m) = chosen_manifest() {
                                     p {
                                         "No launcher profile will be created. You need to set up Minecraft {m.minecraft_version} with {m.loader.r#type} loader {m.loader.version} yourself and point it at this folder."
                                     }
@@ -943,7 +991,7 @@ pub fn SimplifiedInstallationWizard(props: InstallationCreationProps) -> Element
 
                 // Footer: what will be installed, and the Create button on the right
                 div { class: "wizard-footer",
-                    if let Some(m) = universal_manifest.read().as_ref().and_then(|opt| opt.as_ref()) {
+                    if let Some(m) = chosen_manifest() {
                         div { class: "wizard-footer-info",
                             div { class: "info-item",
                                 span { class: "info-label", "Minecraft" }
@@ -1181,7 +1229,7 @@ pub fn InstallationManagementPage(
             let installation_id_for_clear_async = installation_id_for_clear.clone();
 
             spawn(async move {
-                let manifest = match crate::universal::load_universal_manifest(&http_client, None).await {
+                let manifest = match crate::universal::load_universal_manifest(&http_client, &installation_clone.manifest_file).await {
                     Ok(manifest) => manifest,
                     Err(e) => {
                         error!("Failed to load manifest: {}", e);
@@ -1368,14 +1416,18 @@ pub fn InstallationManagementPage(
         }
     };
 
-    // Load universal manifest for features
-    let universal_manifest = use_resource(move || async {
-        match crate::universal::load_universal_manifest(&crate::CachedHttpClient::new(), None).await {
+    // Load this installation's manifest for features
+    let manifest_file = installation.manifest_file.clone();
+    let universal_manifest = use_resource(move || {
+        let manifest_file = manifest_file.clone();
+        async move {
+        match crate::universal::load_universal_manifest(&crate::CachedHttpClient::new(), &manifest_file).await {
             Ok(manifest) => Some(manifest),
             Err(e) => {
                 error!("Failed to load universal manifest: {}", e);
                 None
             }
+        }
         }
     });
 
@@ -1881,7 +1933,7 @@ pub fn app() -> Element {
         let mut manifest_error = manifest_error_clone.clone();
         async move {
             debug!("Loading universal manifest...");
-        match crate::universal::load_universal_manifest(&CachedHttpClient::new(), None).await {
+        match crate::universal::load_universal_manifest(&CachedHttpClient::new(), crate::universal::MAIN_MANIFEST).await {
             Ok(manifest) => {
                 debug!("Successfully loaded universal manifest: {}", manifest.name);
                 Some(manifest)
