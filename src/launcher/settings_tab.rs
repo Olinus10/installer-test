@@ -670,7 +670,7 @@ rsx! {
                         spawn(async move {
                             // Load the universal manifest to check can_reset flags
                             let http_client = crate::CachedHttpClient::new();
-                            let universal_manifest = match crate::universal::load_universal_manifest(&http_client, None).await {
+                            let universal_manifest = match crate::universal::load_universal_manifest(&http_client, &installation_clone_for_async.manifest_file).await {
                                 Ok(manifest) => Some(manifest),
                                 Err(e) => {
                                     error!("Failed to load universal manifest for reset: {}", e);
