@@ -3300,6 +3300,7 @@ button,
 }
 
 .wizard-footer-info {
+    text-align: left;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -3767,6 +3768,11 @@ h1, h2, h3, h4, h5,
 [class*="title"],
 .category-name {
     will-change: transform;
+}
+
+/* Minecraft version choice in the wizard: two options */
+.version-options {
+    grid-template-columns: repeat(2, 1fr);
 }
 
 
