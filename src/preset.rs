@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use log::{debug, error};
+use log::{debug, error, warn};
 
 use isahc::AsyncReadResponseExt;
 use crate::CachedHttpClient;
@@ -70,9 +70,20 @@ impl Preset {
     }
 }
 
-// Function to load presets from a URL - UPDATED to use new repository
-pub async fn load_presets(http_client: &CachedHttpClient, url: Option<&str>) -> Result<Vec<Preset>, ManifestError> {
-    let presets_url = url.unwrap_or("https://raw.githubusercontent.com/Wynncraft-Overhaul/majestic-overhaul/master/presets.json");
+/// Load presets.json: from GitHub, or from the jsDelivr copy when GitHub can't
+/// be reached or refuses (rate limit).
+pub async fn load_presets(http_client: &CachedHttpClient) -> Result<Vec<Preset>, ManifestError> {
+    let [github, cdn] = crate::repo_file_urls("presets.json");
+    match load_presets_from(http_client, &github).await {
+        Err(e) if e.error_type == ManifestErrorType::NetworkError => {
+            warn!("presets.json not available from GitHub ({}), using the jsDelivr copy", e.message);
+            load_presets_from(http_client, &cdn).await
+        }
+        result => result,
+    }
+}
+
+async fn load_presets_from(http_client: &CachedHttpClient, presets_url: &str) -> Result<Vec<Preset>, ManifestError> {
     debug!("Loading presets from: {}", presets_url);
     
     // Add retry logic for more reliability
@@ -88,7 +99,8 @@ pub async fn load_presets(http_client: &CachedHttpClient, url: Option<&str>) -> 
                 if status != StatusCode::OK {
                     error!("Failed to fetch presets: HTTP {}", status);
                     
-                    if retries < MAX_RETRIES && (status.as_u16() >= 500 || status.as_u16() == 429) {
+                    // Server errors may pass; a refusal (429/403) won't, so it goes to the fallback instead
+                    if retries < MAX_RETRIES && status.as_u16() >= 500 {
                         retries += 1;
                         debug!("Retrying request ({}/{})", retries, MAX_RETRIES);
                         tokio::time::sleep(tokio::time::Duration::from_millis(500 * retries as u64)).await;
