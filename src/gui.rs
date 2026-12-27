@@ -51,7 +51,10 @@ fn ManifestErrorDisplay(
                     button { 
                         class: "close-button",
                         onclick: move |evt| onclose.call(evt),
-                        "×"
+                        // Drawn X: a font's × sits off-centre in the button
+                        svg { view_box: "0 0 16 16", width: "16", height: "16", fill: "none", stroke: "currentColor", stroke_width: "3", "shape-rendering": "crispEdges",
+                            path { d: "M2 2l12 12M14 2L2 14" }
+                        }
                     }
                 }
                 
@@ -792,7 +795,10 @@ pub fn SimplifiedInstallationWizard(props: InstallationCreationProps) -> Element
                         class: "close-button",
                         title: "Close",
                         onclick: move |_| props.onclose.call(()),
-                        "×"
+                        // Drawn X: a font's × sits off-centre in the button
+                        svg { view_box: "0 0 16 16", width: "16", height: "16", fill: "none", stroke: "currentColor", stroke_width: "3", "shape-rendering": "crispEdges",
+                            path { d: "M2 2l12 12M14 2L2 14" }
+                        }
                     }
                     h2 { "Create New Installation" }
                 }
