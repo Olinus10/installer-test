@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
-use log::{debug, error};
+use log::{debug, error, warn};
 
 use isahc::http::StatusCode;
 use isahc::AsyncReadResponseExt;
@@ -471,14 +471,21 @@ pub const MAIN_MANIFEST: &str = "universal.json";
 /// Offered in the new-installation wizard unless it says `"test-enabled": false`.
 pub const TEST_MANIFEST: &str = "universal-test.json";
 
-/// Load a manifest (`MAIN_MANIFEST` or `TEST_MANIFEST`) from GitHub.
+/// Load a manifest (`MAIN_MANIFEST` or `TEST_MANIFEST`): from GitHub, or from
+/// the jsDelivr copy when GitHub can't be reached or refuses (rate limit).
 pub async fn load_universal_manifest(http_client: &CachedHttpClient, file: &str) -> Result<UniversalManifest, ManifestError> {
-    let url = format!("https://raw.githubusercontent.com/Wynncraft-Overhaul/majestic-overhaul/master/{}", file);
-    load_universal_manifest_from(http_client, &url, file).await
+    let [github, cdn] = crate::repo_file_urls(file);
+    match load_universal_manifest_from(http_client, &github, file).await {
+        Err(e) if e.error_type == ManifestErrorType::NetworkError => {
+            warn!("{} not available from GitHub ({}), using the jsDelivr copy", file, e.message);
+            load_universal_manifest_from(http_client, &cdn, file).await
+        }
+        result => result,
+    }
 }
 
 /// Load a manifest from a given URL; `file` names it in error messages.
-pub async fn load_universal_manifest_from(http_client: &CachedHttpClient, manifest_url: &str, file: &str) -> Result<UniversalManifest, ManifestError> {
+async fn load_universal_manifest_from(http_client: &CachedHttpClient, manifest_url: &str, file: &str) -> Result<UniversalManifest, ManifestError> {
     debug!("Loading universal manifest from: {}", manifest_url);
     
     let mut retries = 0;
@@ -491,7 +498,8 @@ pub async fn load_universal_manifest_from(http_client: &CachedHttpClient, manife
                     let status = response.status();
                     error!("Failed to fetch universal manifest: HTTP {}", status);
                     
-                    if retries < MAX_RETRIES && (status.as_u16() >= 500 || status.as_u16() == 429) {
+                    // Server errors may pass; a refusal (429/403) won't, so it goes to the fallback instead
+                    if retries < MAX_RETRIES && status.as_u16() >= 500 {
                         retries += 1;
                         debug!("Retrying request ({}/{})", retries, MAX_RETRIES);
                         tokio::time::sleep(tokio::time::Duration::from_millis(500 * retries as u64)).await;
