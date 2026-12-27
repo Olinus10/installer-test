@@ -65,15 +65,17 @@
     --pb: 2px;
 }
 
+/* Fonts and background never change, so they come from jsDelivr instead of
+   GitHub (which rate-limits requests made without a login) */
 @font-face {
     font-family: "REGULAR_FONT";
-    src: url("https://raw.githubusercontent.com/Wynncraft-Overhaul/installer/master/src/assets/Wynncraft_Game_Font.woff2") format("woff2");
+    src: url("https://cdn.jsdelivr.net/gh/Wynncraft-Overhaul/installer@master/src/assets/Wynncraft_Game_Font.woff2") format("woff2");
     font-display: swap;
 }
 
 @font-face {
     font-family: "HEADER_FONT";
-    src: url("https://raw.githubusercontent.com/Wynncraft-Overhaul/installer/master/src/assets/FFFFORWA.TTF") format("truetype");
+    src: url("https://cdn.jsdelivr.net/gh/Wynncraft-Overhaul/installer@master/src/assets/FFFFORWA.TTF") format("truetype");
     font-display: swap;
 }
 
@@ -96,7 +98,7 @@ body {
     letter-spacing: 0.05em;
     line-height: 1.4;
     color: var(--text);
-    background: var(--s1) url("https://raw.githubusercontent.com/Wynncraft-Overhaul/installer/master/src/assets/background_installer.png") center / cover fixed;
+    background: var(--s1) url("https://cdn.jsdelivr.net/gh/Wynncraft-Overhaul/installer@master/src/assets/background_installer.png") center / cover fixed;
 }
 
 h1, h2, h3, h4, h5, h6 {
