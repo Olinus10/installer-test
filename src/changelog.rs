@@ -83,21 +83,21 @@ pub async fn fetch_changelog(
     http_client: &crate::CachedHttpClient
 ) -> Result<Changelog, String> {
     
-    let base_url = "https://raw.githubusercontent.com/Wynncraft-Overhaul/majestic-overhaul/master/";
-    let changelog_url = format!("{}changelog.json", base_url);
-    
-    let mut changelog_resp = match http_client.get_async(changelog_url.clone()).await {
-        Ok(val) => val,
-        Err(e) => {
-            warn!("Failed to fetch changelog: {}", e);
-            return Err(format!("Failed to fetch changelog: {}", e));
+    // GitHub first; the jsDelivr copy when GitHub can't be reached or refuses (rate limit)
+    let mut changelog_resp = None;
+    for url in crate::repo_file_urls("changelog.json") {
+        match http_client.get_async(url.clone()).await {
+            Ok(resp) if resp.status() == StatusCode::OK => {
+                changelog_resp = Some(resp);
+                break;
+            }
+            Ok(resp) => warn!("Changelog from {} returned status {}", url, resp.status()),
+            Err(e) => warn!("Failed to fetch changelog from {}: {}", url, e),
         }
-    };
-    
-    if changelog_resp.status() != StatusCode::OK {
-        warn!("Changelog returned non-200 status: {}", changelog_resp.status());
-        return Err(format!("Changelog returned status: {}", changelog_resp.status()));
     }
+    let Some(mut changelog_resp) = changelog_resp else {
+        return Err("Failed to fetch changelog".to_string());
+    };
     
     let changelog_text = match changelog_resp.text().await {
         Ok(text) => text,
