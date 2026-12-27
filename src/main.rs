@@ -4,8 +4,6 @@
 )]
 use async_trait::async_trait;
 use base64::{engine, Engine};
-use cached::proc_macro::cached;
-use cached::SizedCache;
 use chrono::{DateTime, Utc};
 use dioxus::desktop::tao::window::Icon;
 use dioxus::prelude::LaunchBuilder;
@@ -28,7 +26,6 @@ use simplelog::{
 use std::collections::HashMap;
 use std::fmt::{Debug, Display};
 use std::fs::File;
-use std::thread::sleep;
 use std::time::Duration;
 use std::{backtrace::Backtrace, panic};
 use std::{
@@ -273,7 +270,8 @@ impl CachedHttpClient {
                 Err(v) => err = Some(v),
             }
             warn!("Failed to get '{url:?}', returned '{err:#?}'. Retrying!");
-            sleep(WAIT_BETWEEN_ATTEMPTS);
+            // Async wait: a blocking sleep would freeze the whole installer
+            tokio::time::sleep(WAIT_BETWEEN_ATTEMPTS).await;
         }
         error!("Failed to get '{url:?}', returned '{err:#?}'.");
         Err(err.unwrap()) // unwrap can't fail
@@ -290,7 +288,7 @@ impl CachedHttpClient {
                 Ok(v) => return Ok(v),
                 Err(v) => err = Some(v),
             }
-            sleep(WAIT_BETWEEN_ATTEMPTS);
+            tokio::time::sleep(WAIT_BETWEEN_ATTEMPTS).await;
         }
         Err(err.unwrap()) // unwrap can't fail
     }
@@ -310,17 +308,36 @@ impl CachedHttpClient {
     }
 }
 
-#[cached(
-    ty = "SizedCache<String, Result<CachedResponse, isahc::Error>>",
-    create = "{ SizedCache::with_size(100) }",
-    convert = r#"{ format!("{}", url) }"#
-)]
+/// URLs of a file in the modpack repository: GitHub first (always current), then
+/// its jsDelivr copy, used when GitHub refuses (it rate-limits requests made
+/// without a login). jsDelivr can be hours behind, so it is only the fallback.
+pub fn repo_file_urls(file: &str) -> [String; 2] {
+    [
+        format!("https://raw.githubusercontent.com/Wynncraft-Overhaul/majestic-overhaul/master/{}", file),
+        format!("https://cdn.jsdelivr.net/gh/Wynncraft-Overhaul/majestic-overhaul@latest/{}", file),
+    ]
+}
+
+/// Responses kept for the rest of the session, so the same file is fetched once.
+/// Only successful (200) answers are kept: a refusal such as "too many requests"
+/// must not be served again to every retry and later load.
+static RESPONSE_CACHE: std::sync::LazyLock<std::sync::Mutex<HashMap<String, CachedResponse>>> =
+    std::sync::LazyLock::new(|| std::sync::Mutex::new(HashMap::new()));
+const RESPONSE_CACHE_SIZE: usize = 100;
+
 async fn get_cached(http_client: &HttpClient, url: String) -> Result<CachedResponse, isahc::Error> {
-    let resp = http_client.get_async(url).await;
-    match resp {
-        Ok(val) => Ok(CachedResponse::new(val).await),
-        Err(err) => Err(err),
+    if let Some(hit) = RESPONSE_CACHE.lock().unwrap().get(&url) {
+        return Ok(hit.clone());
     }
+    let response = CachedResponse::new(http_client.get_async(url.as_str()).await?).await;
+    if response.resp.status() == StatusCode::OK {
+        let mut cache = RESPONSE_CACHE.lock().unwrap();
+        if cache.len() >= RESPONSE_CACHE_SIZE {
+            cache.clear();
+        }
+        cache.insert(url, response.clone());
+    }
+    Ok(response)
 }
 
 fn build_http_client() -> HttpClient {
@@ -1920,11 +1937,6 @@ async fn install<F: FnMut(InstallProgress) + Clone>(installer_profile: &Installe
         
             debug!("Processing include: {}", inc.id);
             
-            let github_url = format!(
-                "https://raw.githubusercontent.com/Wynncraft-Overhaul/majestic-overhaul/master/{}",
-                inc.location
-            );
-            
             let target_path = validate_safe_path(modpack_root, &inc.location)
                 .map_err(|e| format!("Security error for include {}: {}", inc.location, e))?;
             
@@ -1946,7 +1958,7 @@ async fn install<F: FnMut(InstallProgress) + Clone>(installer_profile: &Installe
                     }
                 }
                 
-                match http_client.get_async(&github_url).await {
+                match get_repo_file(http_client, &inc.location).await {
                     Ok(mut response) => {
                         if response.status() == StatusCode::OK {
                             match response.bytes().await {
@@ -2016,12 +2028,21 @@ async fn install<F: FnMut(InstallProgress) + Clone>(installer_profile: &Installe
                     continue;
                 }
                 
-                let api_url = format!(
-                    "https://api.github.com/repos/Wynncraft-Overhaul/majestic-overhaul/contents/{}",
-                    inc.location
-                );
-                
-                match download_github_directory(http_client, &api_url, &inc.location, modpack_root).await {
+                // One zip from the "includes" release; asking GitHub's API for every file is the
+                // fallback (it costs one request per folder and file, and is rate limited)
+                let downloaded = match download_include_archive(http_client, &inc.location, modpack_root).await {
+                    Ok(files) => Ok(files),
+                    Err(e) => {
+                        warn!("Zipped {} not available ({}), downloading it file by file", inc.location, e);
+                        let api_url = format!(
+                            "https://api.github.com/repos/Wynncraft-Overhaul/majestic-overhaul/contents/{}",
+                            inc.location
+                        );
+                        download_github_directory(http_client, &api_url, &inc.location, modpack_root).await
+                    }
+                };
+
+                match downloaded {
                     Ok(files) => {
                         debug!("Successfully downloaded include directory: {} ({} files)", inc.location, files.len());
                         included_files.insert(
@@ -2138,37 +2159,12 @@ async fn install<F: FnMut(InstallProgress) + Clone>(installer_profile: &Installe
 
     // Download icon if needed
     progress_callback(InstallProgress::Step("Creating launcher profile..."));
+    // The launcher profile icon is bundled with the installer (no download)
     let icon_img = if manifest.icon {
-        let icon_url = "https://raw.githubusercontent.com/Wynncraft-Overhaul/installer/master/src/assets/icon.png";
-        match http_client.get_async(icon_url).await {
-            Ok(mut resp) => {
-                match resp.bytes().await {
-                    Ok(bytes) => {
-                        match image::ImageReader::new(std::io::Cursor::new(bytes))
-                            .with_guessed_format() {
-                            Ok(reader) => {
-                                match reader.decode() {
-                                    Ok(img) => Some(img),
-                                    Err(e) => {
-                                        error!("Failed to decode icon: {}", e);
-                                        None
-                                    }
-                                }
-                            },
-                            Err(e) => {
-                                error!("Failed to guess icon format: {}", e);
-                                None
-                            }
-                        }
-                    },
-                    Err(e) => {
-                        error!("Failed to read icon bytes: {}", e);
-                        None
-                    }
-                }
-            },
+        match image::load_from_memory(include_bytes!("assets/icon.png")) {
+            Ok(img) => Some(img),
             Err(e) => {
-                error!("Failed to download icon: {}", e);
+                error!("Failed to decode icon: {}", e);
                 None
             }
         }
@@ -2479,6 +2475,61 @@ struct GithubContent {
     download_url: Option<String>,
     #[serde(rename = "type")]
     content_type: String,
+}
+
+/// Fetch a file from the modpack repository: from GitHub, or from its jsDelivr
+/// copy when GitHub can't be reached or refuses (rate limit).
+async fn get_repo_file(http_client: &CachedHttpClient, file: &str) -> Result<Response<AsyncBody>, isahc::Error> {
+    let [github, cdn] = repo_file_urls(file);
+    match http_client.get_async(github.as_str()).await {
+        Ok(resp) if resp.status() == StatusCode::OK => Ok(resp),
+        other => {
+            match &other {
+                Ok(resp) => warn!("{} from GitHub returned {}, using the jsDelivr copy", file, resp.status()),
+                Err(e) => warn!("{} not available from GitHub ({}), using the jsDelivr copy", file, e),
+            }
+            http_client.get_async(cdn.as_str()).await
+        }
+    }
+}
+
+/// Release whose assets are the zipped include folders (made by the
+/// majestic-overhaul workflow "Zip include folders").
+const INCLUDES_RELEASE_URL: &str = "https://github.com/Wynncraft-Overhaul/majestic-overhaul/releases/download/includes/";
+
+/// Download an include folder (like `config`) as one zip from the includes
+/// release and unpack it into the modpack folder. Returns the files written.
+async fn download_include_archive(http_client: &CachedHttpClient, location: &str, modpack_root: &Path) -> Result<Vec<String>, String> {
+    let url = format!("{}{}.zip", INCLUDES_RELEASE_URL, location.replace('/', "__"));
+    // Not kept in the session cache: the zip is large and only needed once
+    let mut response = http_client.get_nocache(url.as_str()).await
+        .map_err(|e| format!("download failed: {}", e))?;
+    if response.status() != StatusCode::OK {
+        return Err(format!("HTTP {}", response.status()));
+    }
+    let bytes = response.bytes().await.map_err(|e| format!("download failed: {}", e))?;
+    let mut archive = zip::ZipArchive::new(std::io::Cursor::new(bytes))
+        .map_err(|e| format!("not a valid zip: {}", e))?;
+
+    let mut files = Vec::new();
+    for i in 0..archive.len() {
+        let mut entry = archive.by_index(i).map_err(|e| format!("broken zip: {}", e))?;
+        // Entries are paths like "config/foo.json"; skip any that would land outside the folder
+        let Some(relative) = entry.enclosed_name() else { continue };
+        let target = modpack_root.join(relative);
+        if entry.is_dir() {
+            fs::create_dir_all(&target).map_err(|e| format!("Failed to create {}: {}", target.display(), e))?;
+            continue;
+        }
+        if let Some(parent) = target.parent() {
+            fs::create_dir_all(parent).map_err(|e| format!("Failed to create {}: {}", parent.display(), e))?;
+        }
+        let mut out = fs::File::create(&target).map_err(|e| format!("Failed to write {}: {}", target.display(), e))?;
+        std::io::copy(&mut entry, &mut out).map_err(|e| format!("Failed to write {}: {}", target.display(), e))?;
+        files.push(target.to_string_lossy().to_string());
+    }
+    debug!("Unpacked {} files from {}", files.len(), url);
+    Ok(files)
 }
 
 fn download_github_directory<'a>(
