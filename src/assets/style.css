@@ -3249,8 +3249,15 @@ button,
     height: 32px;
     margin-top: -16px;
     padding: 0;
-    font-size: 1.8rem;
-    line-height: 1;
+}
+
+.close-button svg {
+    display: block;
+}
+
+/* Above the header title, which has its own layer (see Text) and would otherwise catch the clicks */
+.close-button {
+    z-index: 5;
 }
 
 /* Less padding, so the wizard fits without scrolling */
