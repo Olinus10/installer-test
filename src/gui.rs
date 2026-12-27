@@ -595,9 +595,8 @@ pub fn SimplifiedInstallationWizard(props: InstallationCreationProps) -> Element
         let mut manifest_error = manifest_error_clone.clone();
         async move {
             debug!("Loading universal manifest...");
-            // The CDN avoids GitHub rate limits
-            let cdn_url = "https://cdn.jsdelivr.net/gh/Wynncraft-Overhaul/majestic-overhaul@latest/universal.json";
-            match crate::universal::load_universal_manifest_from(&crate::CachedHttpClient::new(), cdn_url, crate::universal::MAIN_MANIFEST).await {
+            // GitHub first so changes show up straight away; jsDelivr if GitHub refuses
+            match crate::universal::load_universal_manifest(&crate::CachedHttpClient::new(), crate::universal::MAIN_MANIFEST).await {
                 Ok(manifest) => {
                     debug!("Successfully loaded universal manifest: {}", manifest.name);
                     Some(manifest)
@@ -614,7 +613,6 @@ pub fn SimplifiedInstallationWizard(props: InstallationCreationProps) -> Element
     });
     
     // Second Minecraft version (universal-test.json), offered unless it says "test-enabled": false.
-    // Read from GitHub directly so edits show up without CDN caching.
     let test_manifest = use_resource(|| async {
         match crate::universal::load_universal_manifest(&crate::CachedHttpClient::new(), crate::universal::TEST_MANIFEST).await {
             Ok(manifest) if manifest.test_enabled => Some(manifest),
@@ -1355,7 +1353,7 @@ pub fn InstallationManagementPage(
 
                 // Update preset version if needed
                 if let Some(base_preset_id) = &installation_clone.base_preset_id {
-                    if let Ok(presets) = crate::preset::load_presets(&http_client, None).await {
+                    if let Ok(presets) = crate::preset::load_presets(&http_client).await {
                         if let Some(preset) = presets.iter().find(|p| p.id == *base_preset_id) {
                             installation_clone.base_preset_version = preset.preset_version.clone();
                         }
@@ -1439,7 +1437,7 @@ pub fn InstallationManagementPage(
 
     // Load presets
     let presets = use_resource(move || async {
-        match crate::preset::load_presets(&crate::CachedHttpClient::new(), None).await {
+        match crate::preset::load_presets(&crate::CachedHttpClient::new()).await {
             Ok(presets) => presets,
             Err(e) => {
                 error!("Failed to load presets: {}", e);
@@ -1991,7 +1989,7 @@ use_effect(move || {
         // Check for updates on startup
         for mut installation in installations.read().clone() {
             if installation.installed {
-                if let Ok(presets) = crate::preset::load_presets(&http_client, None).await {
+                if let Ok(presets) = crate::preset::load_presets(&http_client).await {
                     let _ = installation.check_for_updates(&http_client, &presets).await;
                 }
             }
